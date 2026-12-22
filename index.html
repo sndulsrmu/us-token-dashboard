@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>美股代幣看板</title>
+<meta name="description" content="派網美股代幣 RSI 關鍵K 止跌買訊的模擬交易紀錄，價格即時連線派網。個人紀錄，不構成投資建議。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#111,#eee9e2);--mute:light-dark(#6b655d,#a49c92);--line:light-dark(#d3cec6,#3a352f);--acc:#c8371e;--up:light-dark(#0f7a3d,#4cc27a);--dn:light-dark(#c8371e,#ff7a62)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+header{background:#111;color:#f3efe9;padding:22px 16px}
+header .in,main{max-width:1240px;margin:auto}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.05;margin:0 0 6px}
+h2{font-size:22px;margin:34px 0 10px}
+.sub{color:#bdb6ab;font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:#333;margin-top:18px}
+.kpi{background:#111;padding:12px 14px}.kpi b{display:block;font-size:30px;line-height:1.1}.kpi span{color:#bdb6ab;font-size:13px}
+main{padding:0 16px 60px}
+.panel{background:var(--panel);border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--mute);font-weight:600;background:var(--panel);position:sticky;top:0;cursor:pointer}
+th:first-child,td:first-child,td.l{text-align:left}td.l{white-space:normal;min-width:180px}
+.scroll{overflow-x:auto;max-height:70vh}
+.up{color:var(--up)}.dn{color:var(--dn)}.mute{color:var(--mute);font-size:13px}
+.tag{font-size:12px;padding:2px 6px;border:1px solid var(--line)}
+.bar{height:6px;background:var(--line);position:relative;margin-top:4px;min-width:90px}.bar i{position:absolute;top:0;bottom:0;background:var(--acc)}
+input{font:16px inherit;padding:10px 12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:min(320px,100%);margin-bottom:10px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#888;margin-right:6px}.dot.on{background:#4cc27a}
+.empty{padding:18px;color:var(--mute)}
+footer{color:var(--mute);font-size:13px;margin-top:30px}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>美股代幣看板</h1>
+<div class="sub"><span class="dot" id="dot"></span><span id="status">連線派網中…</span> · <span id="rule"></span></div>
+<div class="kpis" id="kpis"></div>
+</div></header>
+<main>
+<h2>模擬持倉（即時）</h2>
+<div class="panel scroll"><table id="hold"></table></div>
+<h2>今日掃描訊號</h2>
+<div class="mute" id="scaninfo"></div>
+<div class="panel scroll"><table id="scan"></table></div>
+<h2>已出場</h2>
+<div class="panel scroll"><table id="closed"></table></div>
+<h2>派網美股代幣即時行情</h2>
+<input id="q" placeholder="搜尋代幣或名稱，例如 NVDA">
+<div class="panel scroll"><table id="all"></table></div>
+<footer>價格來源：派網公開即時成交（WebSocket），每有一筆成交就更新；沒有成交的代幣顯示最近一次掃描時的價格。成本價是掃描當下的美股價格，跟代幣價格可能有些微價差。損益已扣手續費 0.05%×2，每筆假設 1000 USDT。個人紀錄與模擬交易，不構成任何投資建議。</footer>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FEE=0.0005,CAP=1000;
+let led=[],scan=[],scanHead='',uni=[],tk={},sortAll={k:'chg',d:-1};
+function csv(t){const rows=[];let r=[],f='',q=false;t=t.replace(/^\ufeff/,'');for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){r.push(f);f=''}else if(c=='\n'){r.push(f.replace(/\r$/,''));rows.push(r);r=[];f=''}else f+=c}if(f||r.length){r.push(f);rows.push(r)}return rows}
+const objs=rows=>{const h=rows[0];return rows.slice(1).filter(r=>r.length>1).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]])))};
+async function load(){
+  const g=async p=>{try{const r=await fetch(p+'?t='+Date.now());return r.ok?await r.text():''}catch{return ''}};
+  const [a,b,c]=await Promise.all([g('data/paper_trades_us.csv'),g('data/scan_latest.csv'),g('data/pionex_universe.csv')]);
+  led=a?objs(csv(a)):[];
+  if(b){const rr=csv(b);scanHead=rr[0][0];scan=objs(rr.slice(1))}
+  uni=c?objs(csv(c)):[];
+}
+const net=(e,x)=>x*(1-FEE)/(e*(1+FEE))-1;
+const pct=v=>v==null||isNaN(v)?'—':`<span class="${v>=0?'up':'dn'}">${v>=0?'+':''}${(v*100).toFixed(2)}%</span>`;
+const usd=v=>`<span class="${v>=0?'up':'dn'}">${v>=0?'+':''}${v.toFixed(1)}</span>`;
+const px=v=>v==null?'—':(+v).toLocaleString('en-US',{maximumFractionDigits:v<10?4:2});
+function bdays(from){let d=new Date(from+'T12:00:00'),n=0;const now=new Date();while(d<now){d.setDate(d.getDate()+1);if(d.getDay()%6)n++}return Math.max(0,n-1)}
+function render(){
+  const open=led.filter(t=>t['狀態']!='已出場'),closed=led.filter(t=>t['狀態']=='已出場');
+  let unreal=0;
+  const hr=open.map(t=>{const p=tk[t['代幣']]?.price,e=+t['進場價'],r=p?net(e,p):null;if(r!=null)unreal+=r*CAP;
+    const weak=t['規則']=='弱勢盤反彈',tgt=e*1.08,stop=+t['關鍵K低'],day=bdays(t['進場日']);
+    const prog=weak&&p?Math.max(0,Math.min(1,(p-e)/(tgt-e))):0;
+    const plan=weak?`目標 ${px(tgt)}<div class="bar"><i style="width:${(prog*100).toFixed(0)}%"></i></div>`:`停損 ${px(stop)}`;
+    return `<tr><td><b>${esc(t['代幣'])}</b> <span class="mute">${esc(t['美股'])}</span><div class="mute">${esc(t['規則'])}${t['收盤確認']?' · 收盤確認 '+esc(t['收盤確認']):''}</div></td><td class="l mute">${esc(t['進場時間']||t['進場日'])}</td><td>${px(e)}</td><td><b>${px(p)}</b></td><td>${pct(r)}</td><td>${r==null?'—':usd(r*CAP)}</td><td>${plan}</td><td>${weak?`第 ${day} / 20 天`:'—'}</td></tr>`}).join('');
+  $('hold').innerHTML=`<thead><tr><th>代幣</th><th>買入時間</th><th>成本</th><th>現價</th><th>報酬</th><th>損益 USDT</th><th>出場條件</th><th>持有</th></tr></thead><tbody>${hr||'<tr><td colspan=8 class="empty">目前沒有持倉</td></tr>'}</tbody>`;
+  const real=closed.reduce((s,t)=>s+(+t['損益(USDT)']||0),0),win=closed.filter(t=>+t['報酬%']>0).length;
+  $('closed').innerHTML=`<thead><tr><th>代幣</th><th>進場</th><th>出場</th><th>原因</th><th>報酬</th><th>損益 USDT</th></tr></thead><tbody>${closed.map(t=>`<tr><td><b>${esc(t['代幣'])}</b></td><td>${esc(t['進場日'])} ${px(+t['進場價'])}</td><td>${esc(t['出場日'])} ${px(+t['出場價'])}</td><td>${esc(t['出場原因'])}</td><td>${pct(+t['報酬%']/100)}</td><td>${usd(+t['損益(USDT)'])}</td></tr>`).join('')||'<tr><td colspan=6 class="empty">還沒有出場紀錄</td></tr>'}</tbody>`;
+  const spy=tk['SPYX'];
+  $('kpis').innerHTML=[['持倉',open.length+' 筆'],['未實現（即時）',(unreal>=0?'+':'')+unreal.toFixed(1)+' USDT'],['已實現',(real>=0?'+':'')+real.toFixed(1)+' USDT'+(closed.length?`（勝率 ${Math.round(win/closed.length*100)}%）`:'')],['SPYX 現價',spy?px(spy.price)+(spy.open?' '+(((spy.price/spy.open-1)*100).toFixed(2))+'%':''):'—']].map(([k,v])=>`<div class="kpi"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
+  $('rule').textContent=scanHead||'';
+  const sd=scan[0]?.['日期']||'';$('scaninfo').textContent=sd?`美股 ${sd} 收盤前 30 分鐘掃描；「現價」是派網即時價`:'還沒有掃描資料';
+  $('scan').innerHTML=`<thead><tr><th>代幣</th><th>符合規則</th><th>過去勝率</th><th>掃描價</th><th>現價</th><th>掃描後</th><th>關鍵K低</th></tr></thead><tbody>${scan.map(r=>{const p=tk[r['代幣']]?.price,s=+r['收盤'];return `<tr><td><b>${esc(r['代幣'])}</b> <span class="mute">${esc(r['名稱'])}</span></td><td class="l">${r['符合規則']=='是'?'<span class="tag" style="border-color:var(--acc);color:var(--acc)">符合，已記錄</span>':`<span class="mute">${esc(r['符合規則'])}</span>`}</td><td>${esc(r['過去勝率(同規則)'])}</td><td>${px(s)}</td><td><b>${px(p)}</b></td><td>${p?pct(p/s-1):'—'}</td><td>${px(+r['關鍵K低'])}</td></tr>`}).join('')||'<tr><td colspan=7 class="empty">今天沒有訊號</td></tr>'}</tbody>`;
+  const q=$('q').value.trim().toUpperCase();
+  let rows=uni.map(u=>{const t=tk[u.token];return {...u,p:t?.price,chg:t&&t.open?t.price/t.open-1:null,amt:t?.amount||0}}).filter(r=>!q||(r.token+' '+r.ticker+' '+r.name).toUpperCase().includes(q));
+  const k=sortAll.k,d=sortAll.d;rows.sort((a,b)=>((a[k]??-1e9)>(b[k]??-1e9)?1:-1)*d);
+  const held=new Set(open.map(t=>t['代幣'])),sig=new Set(scan.map(r=>r['代幣']));
+  $('all').innerHTML=`<thead><tr><th data-k="token">代幣</th><th data-k="name">名稱</th><th data-k="p">現價</th><th data-k="chg">24h 漲跌</th><th data-k="amt">24h 成交額（掃描時）</th><th>標記</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.token)}</b></td><td class="l mute">${esc(r.name)}</td><td>${px(r.p)}</td><td>${pct(r.chg)}</td><td>${r.amt?Math.round(r.amt).toLocaleString():'—'}</td><td>${held.has(r.token)?'<span class="tag">持倉</span> ':''}${sig.has(r.token)?'<span class="tag">今日訊號</span>':''}</td></tr>`).join('')}</tbody>`;
+}
+let snapT=0,lastMsg=0,dirty=false;
+async function snap(){try{const j=await (await fetch('data/tickers.json?t='+Date.now())).json();snapT=j.time;for(const [k,v] of Object.entries(j.tickers||{}))if(!tk[k]||tk[k].live!==true)tk[k]=v}catch{}}
+function symOf(u){return u.spot||u.perp}
+function connect(list){
+  const ws=new WebSocket('wss://ws.pionex.com/wsPub');let i=0,timer;
+  ws.onopen=()=>{timer=setInterval(()=>{if(i>=list.length)return clearInterval(timer);ws.send(JSON.stringify({op:'SUBSCRIBE',topic:'TRADE',symbol:list[i++]}))},220)};
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
+    if(m.op==='PING'){ws.send(JSON.stringify({op:'PONG',timestamp:Date.now()}));return}
+    if(m.topic==='TRADE'&&m.data?.length){const b=m.symbol.split('_')[0],p=+m.data[0].price;const o=tk[b]||{};tk[b]={...o,price:p,live:true,open:o.open||p};lastMsg=Date.now();dirty=true}};
+  ws.onclose=()=>{clearInterval(timer);setTimeout(()=>connect(list),3000)};
+  ws.onerror=()=>ws.close();
+}
+function status(){const on=Date.now()-lastMsg<60000;$('dot').className='dot'+(on?' on':'');$('status').textContent=on?'派網即時連線 · 最後成交 '+new Date(lastMsg).toLocaleTimeString('zh-TW'):(lastMsg?'等待新成交…':'連線派網中…')+(snapT?' · 掃描時價格 '+new Date(snapT).toLocaleString('zh-TW'):'')}
+async function start(){
+  await load();await snap();render();status();
+  const pri=new Set(['SPYX',...led.filter(t=>t['狀態']!='已出場').map(t=>t['代幣']),...scan.map(r=>r['代幣'])]);
+  const all=[...uni].sort((a,b)=>(pri.has(b.token)-pri.has(a.token))).map(symOf).filter(Boolean);
+  connect(all.slice(0,95));if(all.length>95)connect(all.slice(95));
+  setInterval(()=>{if(dirty){dirty=false;render()}status()},1000);
+  setInterval(async()=>{await load();dirty=true},300000);
+}
+$('q').addEventListener('input',render);
+$('all').addEventListener('click',e=>{const k=e.target.dataset?.k;if(!k)return;sortAll=sortAll.k==k?{k,d:-sortAll.d}:{k,d:k=='token'||k=='name'?1:-1};render()});
+start();
+}
+</script>
+</body>
+</html>
