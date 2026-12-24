@@ -54,7 +54,7 @@ footer{color:var(--mute);font-size:13px;margin-top:30px}
 </div></div>
 <header><div class="in">
 <button id="logout" hidden>登出</button><h1 id="h1">美股代幣看板</h1>
-<nav class="tabs"><a href="#us" id="t-us">美股代幣</a><a href="#sp" id="t-sp">美股</a><a href="#tw" id="t-tw">台股</a></nav>
+<nav class="tabs"><a href="#us" id="t-us">美股代幣</a><a href="#sp" id="t-sp">美股</a><a href="#tw" id="t-tw">台股</a><a href="#course" id="t-course">課程原版</a></nav>
 <div class="sub"><span class="dot" id="dot"></span><span id="status">載入中…</span> · <span id="rule"></span></div>
 <div class="kpis" id="kpis"></div>
 </div></header>
@@ -92,6 +92,23 @@ footer{color:var(--mute);font-size:13px;margin-top:30px}
 <h2>台股已出場</h2>
 <div class="panel scroll"><table id="twclosed"></table></div>
 <footer>台股價格是每個交易日 13:00 掃描時與收盤後更新的最新價，不是即時報價（證交所即時報價不開放給外部網頁直接抓）。每筆假設 10 萬元，扣手續費 0.1425%×2、證交稅 0.3%。個人紀錄與模擬交易，不構成任何投資建議。</footer>
+</main>
+<main id="course" hidden>
+<div class="panel" style="padding:14px 16px;margin-top:22px"><b>只用課程第一單元的規則，沒有加任何我自己的篩選。</b>
+<div class="mute" style="margin-top:6px">進場：止跌買訊（收盤站上最後一個關鍵K棒 RL／凸 的最高價，而且站上 10MA 生命線），用訊號當天收盤價。出場：止漲賣訊（收盤跌破最後一個關鍵K棒 RH／凹 的最低價，而且跌破 10MA），用訊號當天收盤價。教材沒寫停損、停利和大盤濾網，所以都不加。每檔一次只持有一筆，只看已收盤的日K。</div></div>
+<h2>回測：課程原版 vs 我加條件的版本</h2>
+<div class="mute" id="cbtinfo"></div>
+<div class="panel scroll"><table id="cbt"></table></div>
+<h2>最新訊號</h2>
+<div><select id="cmkt" style="font:16px inherit;padding:8px;margin:0 8px 10px 0"><option value="">全部市場</option><option>台股</option><option>美股</option><option>美股代幣</option></select><select id="csig" style="font:16px inherit;padding:8px"><option value="">買訊＋賣訊</option><option>止跌買訊</option><option>止漲賣訊</option></select></div>
+<div class="mute" id="csiginfo"></div>
+<div class="panel scroll"><table id="csigs"></table></div>
+<h2>課程原版模擬持倉</h2>
+<div class="mute" id="choldinfo"></div>
+<div class="panel scroll"><table id="chold"></table></div>
+<h2>課程原版已出場</h2>
+<div class="panel scroll"><table id="cclosed"></table></div>
+<footer>每天美東 15:28 那次排程一起更新，只用已收盤的日K：美股和代幣是前一個交易日收盤，台股是最近一個交易日收盤。美股代幣用對應美股的價格計算。每筆假設台股 10 萬元、美股 1,000 美元、代幣 1,000 USDT，已扣手續費（台股另扣證交稅）。模擬帳本從 2026-12-22 的訊號開始記。個人紀錄與模擬交易，不構成任何投資建議。</footer>
 </main>
 <div id="modal" hidden><div class="box"><div class="bar2"><b id="mtitle"></b><button id="mclose">關閉</button></div><div id="tvc"></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -206,7 +223,28 @@ $('mclose').addEventListener('click',()=>{$('modal').hidden=true;$('tvc').innerH
 $('modal').addEventListener('click',e=>{if(e.target.id=='modal'){$('modal').hidden=true;$('tvc').innerHTML=''}});
 addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('modal').hidden){$('modal').hidden=true;$('tvc').innerHTML=''}});
 const tvUS=t=>String(t||'').replace('-','.');
-function route(){const t={'#tw':'tw','#sp':'sp'}[location.hash]||'us';for(const k of ['us','sp','tw']){$(k).hidden=t!=k;$('t-'+k).className=t==k?'on':''}$('h1').textContent={us:'美股代幣看板',sp:'美股止跌買訊看板',tw:'台股止跌買訊看板'}[t];document.querySelector('.sub').hidden=t=='tw';render();renderSP();renderTW()}
+
+let cT=[],cS=[],cB=null;
+async function loadCourse(){const gc=typeof getData=='function'?getData:async p=>{try{const r=await fetch(p+'?t='+Date.now());return r.ok?await r.text():''}catch{return ''}};
+  const [a,b,c]=await Promise.all([gc('data/course_trades.csv'),gc('data/course_signals.csv'),gc('data/course_bt.json')]);cT=a?objs(csv(a)):[];cS=b?objs(csv(b)):[];try{cB=c?JSON.parse(c):null}catch{cB=null}}
+const cSym=(m,code)=>m=='台股'?null:tvUS(m=='美股代幣'?String(code).replace(/X$/,''):code);
+function renderCourse(){
+  const fm=$('cmkt').value,fs=$('csig').value,mk=['台股','美股','美股代幣'],cur={台股:'TWD',美股:'USD',美股代幣:'USDT'};
+  const T=cT.filter(t=>!fm||t['市場']==fm),open=T.filter(t=>t['狀態']=='持有中'),closed=T.filter(t=>t['狀態']=='已出場');
+  if(location.hash=='#course')$('kpis').innerHTML=mk.filter(m=>!fm||m==fm).map(m=>{const o=cT.filter(t=>t['市場']==m&&t['狀態']=='持有中'),c=cT.filter(t=>t['市場']==m&&t['狀態']=='已出場');const u=o.reduce((a,t)=>a+(+t['損益']||0),0),r=c.reduce((a,t)=>a+(+t['損益']||0),0),w=c.filter(t=>+t['報酬%']>0).length;
+    return `<div class="kpi"><b>${o.length} 筆</b><span>${m}持倉 · 未實現 ${u>=0?'+':''}${Math.round(u).toLocaleString()} ${cur[m]}</span></div><div class="kpi"><b>${c.length?Math.round(w/c.length*100)+'%':'—'}</b><span>${m}已出場 ${c.length} 筆 · 已實現 ${r>=0?'+':''}${Math.round(r).toLocaleString()} ${cur[m]}</span></div>`}).join('');
+  const R=cB?.結果||{},mine={台股:'68% · 1.58（855 筆，弱勢盤反彈）',美股:'76% · 2.42（1,221 筆，弱勢盤反彈）',美股代幣:'73% · 1.45（464 筆，弱勢盤反彈）'};
+  $('cbtinfo').textContent=cB?`${cB.期間}，${cB.規則}。${cB.備註}。獲利因子＝總獲利÷總虧損，大於 1 才是賺錢。`:'回測資料還沒產生';
+  $('cbt').innerHTML=`<thead><tr><th>市場</th><th>筆數</th><th>勝率</th><th>獲利因子</th><th>平均每筆</th><th>平均賺／賠</th><th>平均持有</th><th>對照：我加條件的版本（勝率 · 獲利因子，回測期間不同，僅供參考）</th></tr></thead><tbody>${mk.map(m=>{const x=R[m]||{};return `<tr><td>${m}</td><td>${x.筆數??'—'}</td><td>${x.勝率!=null?x.勝率+'%':'—'}</td><td><b class="${x.獲利因子>=1?'up':'dn'}">${x.獲利因子??'—'}</b></td><td>${x.平均報酬!=null?pct(x.平均報酬/100):'—'}</td><td>${x.平均賺!=null?'+'+x.平均賺+'% ／ '+x.平均賠+'%':'—'}</td><td>${x.平均持有天數??'—'} 天</td><td class="l mute">${mine[m]}</td></tr>`}).join('')}</tbody>`;
+  const S=cS.filter(r=>(!fm||r['市場']==fm)&&(!fs||r['訊號']==fs)).sort((a,b)=>(a['訊號']>b['訊號'])-(a['訊號']<b['訊號']));
+  $('csiginfo').textContent=mk.map(m=>{const d=cS.find(r=>r['市場']==m)?.['日期'];return d?`${m} ${d}`:''}).filter(Boolean).join('、')+(cS.length?' 收盤':'');
+  $('csigs').innerHTML=`<thead><tr><th>市場</th><th>代號</th><th>名稱</th><th>訊號</th><th>收盤</th><th>10MA</th></tr></thead><tbody>${S.map(r=>`<tr><td>${esc(r['市場'])}</td><td>${esc(r['代號'])}${chartBtn(r['市場']=='台股'?null:cSym(r['市場'],r['代號']),r['名稱'])}</td><td class="l">${esc(r['名稱'])}</td><td><span class="${r['訊號']=='止跌買訊'?'up':'dn'}">${esc(r['訊號'])}</span></td><td>${px(+r['收盤'])}</td><td>${px(+r['10MA'])}</td></tr>`).join('')||'<tr><td colspan=6 class="empty">沒有訊號</td></tr>'}</tbody>`;
+  $('choldinfo').textContent='現價＝最近一個已收盤日的收盤價；出場條件＝出現止漲賣訊';
+  $('chold').innerHTML=`<thead><tr><th>市場</th><th>代號</th><th>名稱</th><th>進場日</th><th>成本</th><th>現價</th><th>報酬</th><th>損益</th><th>持有天數</th></tr></thead><tbody>${open.map(t=>`<tr><td>${esc(t['市場'])}</td><td>${esc(t['代號'])}${chartBtn(cSym(t['市場'],t['代號']),t['名稱'])}</td><td class="l">${esc(t['名稱'])}</td><td>${esc(t['進場日'])}</td><td>${px(+t['進場價'])}</td><td>${px(+t['現價或出場價'])}</td><td>${pct(t['報酬%']/100)}</td><td>${(+t['損益']).toLocaleString()} ${esc(t['幣別'])}</td><td>${esc(t['持有天數'])}</td></tr>`).join('')||'<tr><td colspan=9 class="empty">目前沒有持倉</td></tr>'}</tbody>`;
+  $('cclosed').innerHTML=`<thead><tr><th>市場</th><th>代號</th><th>名稱</th><th>進場</th><th>出場</th><th>報酬</th><th>損益</th></tr></thead><tbody>${closed.map(t=>`<tr><td>${esc(t['市場'])}</td><td>${esc(t['代號'])}</td><td class="l">${esc(t['名稱'])}</td><td>${esc(t['進場日'])} ${px(+t['進場價'])}</td><td>${esc(t['出場日'])} ${px(+t['現價或出場價'])}</td><td>${pct(t['報酬%']/100)}</td><td>${(+t['損益']).toLocaleString()} ${esc(t['幣別'])}</td></tr>`).join('')||'<tr><td colspan=7 class="empty">還沒有出場紀錄</td></tr>'}</tbody>`;
+}
+$('cmkt').addEventListener('change',renderCourse);$('csig').addEventListener('change',renderCourse);
+function route(){const t={'#tw':'tw','#sp':'sp','#course':'course'}[location.hash]||'us';for(const k of ['us','sp','tw','course']){$(k).hidden=t!=k;$('t-'+k).className=t==k?'on':''}$('h1').textContent={us:'美股代幣看板',sp:'美股止跌買訊看板',tw:'台股止跌買訊看板',course:'課程原版止跌買訊'}[t];document.querySelector('.sub').hidden=t=='tw'||t=='course';render();renderSP();renderTW();renderCourse()}
 addEventListener('hashchange',route);
 function symOf(u){return u.spot||u.perp}
 function connect(list){
@@ -220,7 +258,7 @@ function connect(list){
 }
 function status(){if(!LIVE){$('dot').className='dot';$('status').textContent='價格為掃描時快照'+(snapT?' '+new Date(snapT).toLocaleString('zh-TW'):'')+'（不是即時報價）';return}const on=Date.now()-lastMsg<60000;$('dot').className='dot'+(on?' on':'');$('status').textContent=on?'派網即時連線 · 最後成交 '+new Date(lastMsg).toLocaleTimeString('zh-TW'):(lastMsg?'等待新成交…':'連線派網中…')+(snapT?' · 掃描時價格 '+new Date(snapT).toLocaleString('zh-TW'):'')}
 async function start(){
-  await Promise.all([load(),loadTW(),loadSP()]);await snap();route();status();
+  await Promise.all([load(),loadTW(),loadSP(),loadCourse()]);await snap();route();status();
   const pri=new Set(['SPYX',...led.filter(t=>t['狀態']!='已出場').map(t=>t['代幣']),...scan.map(r=>r['代幣']),...sp.filter(t=>t['狀態']!='已出場').map(t=>t['代號']+'X')]);
   const all=[...uni].sort((a,b)=>(pri.has(b.token)-pri.has(a.token))).map(symOf).filter(Boolean);
   if(LIVE){connect(all.slice(0,95));if(all.length>95)connect(all.slice(95))}
