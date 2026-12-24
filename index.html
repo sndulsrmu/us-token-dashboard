@@ -39,6 +39,9 @@ input{font:16px inherit;padding:10px 12px;border:1px solid var(--line);backgroun
 .empty{padding:18px;color:var(--mute)}
 footer{color:var(--mute);font-size:13px;margin-top:30px}
 th[data-s="1"]::after{content:" ▲"}th[data-s="-1"]::after{content:" ▼"}
+#vix{max-width:1208px;margin:20px auto 0;padding:14px 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 20px;align-items:center}#vix[hidden]{display:none}
+#vix .v{font-size:34px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}#vix .v span{display:block;font-size:13px;font-weight:600;color:var(--mute)}
+@media(max-width:1240px){#vix{margin:20px 16px 0}}
 </style>
 </head>
 <body>
@@ -48,6 +51,7 @@ th[data-s="1"]::after{content:" ▲"}th[data-s="-1"]::after{content:" ▼"}
 <div class="sub"><span class="dot" id="dot"></span><span id="status">載入中…</span> · <span id="rule"></span></div>
 <div class="kpis" id="kpis"></div>
 </div></header>
+<section id="vix" class="panel" aria-label="VIX 狀態" hidden></section>
 <main id="us">
 <h2>模擬持倉</h2>
 <div class="panel scroll"><table id="hold"></table></div>
@@ -191,6 +195,14 @@ const tvUS=t=>String(t||'').replace('-','.');
 let cT=[],cS=[],cB=null;
 async function loadCourse(){const gc=typeof getData=='function'?getData:async p=>{try{const r=await fetch(p+'?t='+Date.now());return r.ok?await r.text():''}catch{return ''}};
   const [a,b,c]=await Promise.all([gc('data/course_trades.csv'),gc('data/course_signals.csv'),gc('data/course_bt.json')]);cT=a?objs(csv(a)):[];cS=b?objs(csv(b)):[];try{cB=c?JSON.parse(c):null}catch{cB=null}}
+let vx=[];
+async function loadVIX(){const gv=typeof getData=='function'?getData:async p=>{try{const r=await fetch(p+'?t='+Date.now());return r.ok?await r.text():''}catch{return ''}};
+  const a=await gv('data/vix.csv');if(a)vx=objs(csv(a)).filter(r=>+r.VIX>0)}
+function renderVIX(){ // 只顯示狀態，不是買賣訊號；「近 20 個交易日」含最新一天
+  const box=$('vix');box.hidden=location.hash=='#tw'||vx.length<20;if(box.hidden)return;
+  const w=vx.slice(-20),n=w[19],hi=w.reduce((a,b)=>+b.VIX>+a.VIX?b:a),v=+n.VIX,md=d=>d.slice(5).replace('-','/');
+  const st=v>=30?'目前在 30 以上':+hi.VIX>=30?'近 20 個交易日到過 30，現在已回落到 30 以下':'目前在 30 以下，近 20 個交易日也沒到過 30';
+  box.innerHTML=`<div class="v"><span>VIX 恐慌指數</span>${v.toFixed(2)}</div><div><b>${st}</b><div class="mute">近 20 個交易日最高 ${(+hi.VIX).toFixed(2)}（${esc(md(hi['日期']))}）。美股 ${esc(md(n['日期']))} ${esc(n['狀態'])}，台北 ${esc(n['更新時間'].slice(5).replace('-','/'))} 更新。只供參考，不是買賣訊號。</div></div>`}
 const cSym=(m,code,ex)=>m=='台股'?twSym(code,ex):tvUS(m=='美股代幣'?String(code).replace(/X$/,''):code);
 function renderCourse(){
   const fm=$('cmkt').value,fs=$('csig').value,mk=['台股','美股','美股代幣'],cur={台股:'TWD',美股:'USD',美股代幣:'USDT'};
@@ -208,7 +220,7 @@ function renderCourse(){
   $('cclosed').innerHTML=`<thead><tr><th>市場</th><th>代號</th><th>名稱</th><th>進場</th><th>出場</th><th>報酬</th><th>損益</th></tr></thead><tbody>${closed.map(t=>`<tr><td>${esc(t['市場'])}</td><td>${esc(t['代號'])}${chartBtn(cSym(t['市場'],t['代號'],t['交易所']),t['名稱'])}</td><td class="l">${esc(t['名稱'])}</td><td>${esc(t['進場日'])} ${px(+t['進場價'])}</td><td>${esc(t['出場日'])} ${px(+t['現價或出場價'])}</td><td>${pct(t['報酬%']/100)}</td><td>${(+t['損益']).toLocaleString()} ${esc(t['幣別'])}</td></tr>`).join('')||'<tr><td colspan=7 class="empty">還沒有出場紀錄</td></tr>'}</tbody>`;
 }
 $('cmkt').addEventListener('change',renderCourse);$('csig').addEventListener('change',renderCourse);
-function route(){const t={'#tw':'tw','#sp':'sp','#course':'course'}[location.hash]||'us';for(const k of ['us','sp','tw','course']){$(k).hidden=t!=k;$('t-'+k).className=t==k?'on':''}$('h1').textContent={us:'美股代幣看板',sp:'美股止跌買訊看板',tw:'台股止跌買訊看板',course:'課程原版止跌買訊'}[t];document.querySelector('.sub').hidden=t=='tw'||t=='course';render();renderSP();renderTW();renderCourse()}
+function route(){const t={'#tw':'tw','#sp':'sp','#course':'course'}[location.hash]||'us';for(const k of ['us','sp','tw','course']){$(k).hidden=t!=k;$('t-'+k).className=t==k?'on':''}$('h1').textContent={us:'美股代幣看板',sp:'美股止跌買訊看板',tw:'台股止跌買訊看板',course:'課程原版止跌買訊'}[t];document.querySelector('.sub').hidden=t=='tw'||t=='course';render();renderSP();renderTW();renderCourse();renderVIX()}
 addEventListener('hashchange',route);
 function symOf(u){return u.spot||u.perp}
 function connect(list){
@@ -222,12 +234,12 @@ function connect(list){
 }
 function status(){if(!LIVE){$('dot').className='dot';$('status').textContent='價格為掃描時快照'+(snapT?' '+new Date(snapT).toLocaleString('zh-TW'):'')+'（不是即時報價）';return}const on=Date.now()-lastMsg<60000;$('dot').className='dot'+(on?' on':'');$('status').textContent=on?'派網即時連線 · 最後成交 '+new Date(lastMsg).toLocaleTimeString('zh-TW'):(lastMsg?'等待新成交…':'連線派網中…')+(snapT?' · 掃描時價格 '+new Date(snapT).toLocaleString('zh-TW'):'')}
 async function start(){
-  await Promise.all([load(),loadTW(),loadSP(),loadCourse()]);await snap();route();status();
+  await Promise.all([load(),loadTW(),loadSP(),loadCourse(),loadVIX()]);await snap();route();status();
   const pri=new Set(['SPYX',...led.filter(t=>t['狀態']!='已出場').map(t=>t['代幣']),...scan.map(r=>r['代幣']),...sp.filter(t=>t['狀態']!='已出場').map(t=>t['代號']+'X')]);
   const all=[...uni].sort((a,b)=>(pri.has(b.token)-pri.has(a.token))).map(symOf).filter(Boolean);
   if(LIVE){connect(all.slice(0,95));if(all.length>95)connect(all.slice(95))}
   setInterval(()=>{if(dirty){dirty=false;render();if(location.hash=='#sp')renderSP()}status()},1000);
-  setInterval(async()=>{await load();await loadTW();await loadSP();renderTW();renderSP();dirty=true},300000);
+  setInterval(async()=>{await load();await loadTW();await loadSP();await loadVIX();renderTW();renderSP();renderVIX();dirty=true},300000);
 }
 // 點表格標題排序（升冪／降冪切換）；表格重畫後自動套用同一個排序
 const sortState={},sortObs=new Map();
