@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#111,#eee9e2);--mute:light-dark(#6b655d,#a49c92);--line:light-dark(#d3cec6,#3a352f);--acc:#c8371e;--up:light-dark(#0f7a3d,#4cc27a);--dn:light-dark(#c8371e,#ff7a62)}
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#111,#eee9e2);--mute:light-dark(#6b655d,#a49c92);--line:light-dark(#d3cec6,#3a352f);--acc:#c8371e;--up:light-dark(#c8371e,#ff7a62);--dn:light-dark(#0f7a3d,#4cc27a)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
 .tabs{display:flex;gap:4px;margin:6px 0 4px}.tabs a{color:#bdb6ab;text-decoration:none;padding:8px 14px;border:1px solid #333;font-weight:600}.tabs a.on{background:#c8371e;color:#fff;border-color:#c8371e}
@@ -180,7 +180,7 @@ const twSym=(code,mk)=>(mk=='上櫃'?'TPEX:':'TWSE:')+code;
 let tvLoaded;
 function openChart(sym,label){$('mtitle').textContent=label+'（TradingView 日K，RSI 3、10/30/60MA）';$('modal').hidden=false;$('tvc').innerHTML='<div id="tvw" style="height:100%"></div>';
   tvLoaded=tvLoaded||new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://s3.tradingview.com/tv.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
-  tvLoaded.then(()=>{new TradingView.widget({container_id:'tvw',autosize:true,symbol:sym,interval:'D',timezone:'Asia/Taipei',theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light',locale:'zh_TW',hide_side_toolbar:false,allow_symbol_change:true,
+  tvLoaded.then(()=>{new TradingView.widget({container_id:'tvw',autosize:true,symbol:sym,interval:'D',timezone:'Asia/Taipei',theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light',locale:'zh_TW',hide_side_toolbar:false,allow_symbol_change:true,overrides:{'mainSeriesProperties.candleStyle.upColor':'#e0302a','mainSeriesProperties.candleStyle.downColor':'#1a9e55','mainSeriesProperties.candleStyle.borderUpColor':'#e0302a','mainSeriesProperties.candleStyle.borderDownColor':'#1a9e55','mainSeriesProperties.candleStyle.wickUpColor':'#e0302a','mainSeriesProperties.candleStyle.wickDownColor':'#1a9e55'},
     studies:[{id:'MASimple@tv-basicstudies',inputs:{length:10}},{id:'MASimple@tv-basicstudies',inputs:{length:30}},{id:'MASimple@tv-basicstudies',inputs:{length:60}},{id:'RSI@tv-basicstudies',inputs:{length:3}}]})}).catch(()=>{$('tvc').innerHTML='<div class="empty">TradingView 圖表載入失敗，<a href="https://www.tradingview.com/chart/?symbol='+encodeURIComponent(sym)+'" target="_blank" rel="noopener">在 TradingView 開啟</a></div>'})}
 document.addEventListener('click',e=>{const b=e.target.closest('.ch');if(b)openChart(b.dataset.sym,b.dataset.label)});
 $('mclose').addEventListener('click',()=>{$('modal').hidden=true;$('tvc').innerHTML=''});
