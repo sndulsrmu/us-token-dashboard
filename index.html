@@ -38,6 +38,7 @@ input{font:16px inherit;padding:10px 12px;border:1px solid var(--line);backgroun
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#888;margin-right:6px}.dot.on{background:#4cc27a}
 .empty{padding:18px;color:var(--mute)}
 footer{color:var(--mute);font-size:13px;margin-top:30px}
+th[data-s="1"]::after{content:" ▲"}th[data-s="-1"]::after{content:" ▼"}
 </style>
 </head>
 <body>
@@ -228,6 +229,16 @@ async function start(){
   setInterval(()=>{if(dirty){dirty=false;render();if(location.hash=='#sp')renderSP()}status()},1000);
   setInterval(async()=>{await load();await loadTW();await loadSP();renderTW();renderSP();dirty=true},300000);
 }
+// 點表格標題排序（升冪／降冪切換）；表格重畫後自動套用同一個排序
+const sortState={},sortObs=new Map();
+function sortKey(t){t=t.trim();let m=t.match(/^(\d+)\/(\d+)（(\d+)%）/);if(m)return +m[3]+ +m[2]/1e4;if(/^\d{4}-\d{2}-\d{2}/.test(t)||/^美東|^台北/.test(t))return t;
+  m=t.replace(/,/g,'').match(/^[+＋]?(-?\d+(\.\d+)?)/);return m?parseFloat(m[1]):t}
+function sortTable(tb){const s=sortState[tb.id],head=tb.tHead,body=tb.tBodies[0];if(head)[...head.rows[0].cells].forEach((th,i)=>th.dataset.s=s&&s.c==i?s.d:'');if(!s||!body)return;
+  const rows=[...body.rows];if(rows.length<2||rows.some(r=>r.cells.length<=s.c))return;
+  const k=rows.map(r=>[sortKey(r.cells[s.c].innerText),r]);k.sort((a,b)=>{const x=a[0],y=b[0];const n=typeof x=='number',m=typeof y=='number';return (n&&m?x-y:n?-1:m?1:String(x).localeCompare(String(y),'zh-Hant'))*s.d});
+  const o=sortObs.get(tb);o&&o.disconnect();body.append(...k.map(x=>x[1]));o&&o.observe(tb,{childList:true,subtree:false})}
+document.querySelectorAll('table[id]').forEach(tb=>{if(tb.id=='all')return;const o=new MutationObserver(()=>sortTable(tb));o.observe(tb,{childList:true});sortObs.set(tb,o)});
+document.addEventListener('click',e=>{const th=e.target.closest('thead th');if(!th)return;const tb=th.closest('table');if(!tb||!tb.id||tb.id=='all')return;const c=th.cellIndex,s=sortState[tb.id];sortState[tb.id]={c,d:s&&s.c==c?-s.d:-1};sortTable(tb)});
 $('q').addEventListener('input',render);
 $('all').addEventListener('click',e=>{const k=e.target.dataset?.k;if(!k)return;sortAll=sortAll.k==k?{k,d:-sortAll.d}:{k,d:k=='token'||k=='name'?1:-1};render()});
 start();
