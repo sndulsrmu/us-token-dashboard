@@ -11,7 +11,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#111,#eee9e2);--mute:light-dark(#6b655d,#a49c92);--line:light-dark(#d3cec6,#3a352f);--acc:#c8371e;--up:light-dark(#c8371e,#ff7a62);--dn:light-dark(#0f7a3d,#4cc27a)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
-.tabs{display:flex;gap:4px;margin:6px 0 4px}.tabs a{color:#bdb6ab;text-decoration:none;padding:8px 14px;border:1px solid #333;font-weight:600}.tabs a.on{background:#c8371e;color:#fff;border-color:#c8371e}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 4px}.tabs a{color:#bdb6ab;text-decoration:none;padding:8px 14px;border:1px solid #333;font-weight:600}.tabs a.on{background:#c8371e;color:#fff;border-color:#c8371e}
 .ch{font:600 13px inherit;padding:4px 8px;margin-left:6px;border:1px solid var(--line);background:none;color:var(--acc);cursor:pointer;vertical-align:middle;min-height:28px}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:9;padding:12px}#modal[hidden]{display:none}
 #modal .box{background:var(--panel);width:min(1100px,100%);height:min(720px,92vh);display:flex;flex-direction:column}
@@ -47,7 +47,7 @@ th[data-s="1"]::after{content:" ▲"}th[data-s="-1"]::after{content:" ▼"}
 <body>
 <header><div class="in">
 <h1 id="h1">美股代幣看板</h1>
-<nav class="tabs"><a href="#us" id="t-us">美股代幣</a><a href="#sp" id="t-sp">美股</a><a href="#tw" id="t-tw">台股</a><a href="#course" id="t-course">課程原版</a></nav>
+<nav class="tabs"><a href="#us" id="t-us">美股代幣</a><a href="#sp" id="t-sp">美股</a><a href="#tw" id="t-tw">台股</a><a href="#rr" id="t-rr">台股60分</a><a href="#course" id="t-course">課程原版</a></nav>
 <div class="sub"><span class="dot" id="dot"></span><span id="status">載入中…</span> · <span id="rule"></span></div>
 <div class="kpis" id="kpis"></div>
 </div></header>
@@ -86,6 +86,23 @@ th[data-s="1"]::after{content:" ▲"}th[data-s="-1"]::after{content:" ▼"}
 <h2>台股已出場</h2>
 <div class="panel scroll"><table id="twclosed"></table></div>
 <footer>台股價格是每個交易日 13:00 掃描時與收盤後更新的最新價，不是即時報價（證交所即時報價不開放給外部網頁直接抓）。每筆假設 10 萬元，扣手續費 0.1425%×2、證交稅 0.3%。個人紀錄與模擬交易，不構成任何投資建議。</footer>
+</main>
+<main id="rr" hidden>
+<div class="panel" style="padding:14px 16px;margin-top:22px"><b>台股 60 分鐘，風報比 2 以上才進場的模擬單，2026-12-28 起記。</b>
+<div class="mute" style="margin-top:6px">進場：RL 收紅K、同時 RSI 底背離，之後 60 分K收盤第一次站上關鍵K高點、但還沒站上 10MA，下一根開盤買。離停利價至少 2%，而且到停利價的空間要有到關鍵K低點距離的 2 倍以上，20 日均量 1,000 張以上才做。停利：30MA 下方 1%，盤中碰到就賣。還沒停利前出現止漲賣訊，下一根開盤賣。「有停損」那本另外加一條：60 分K收盤跌破關鍵K低點，下一根開盤賣。</div></div>
+<h2>目前持倉</h2>
+<div><select id="rrbook" aria-label="選擇帳本" style="font:16px inherit;padding:8px;margin:0 8px 10px 0"><option>不停損</option><option>有停損</option></select></div>
+<div class="mute" id="rrinfo"></div>
+<div class="panel scroll"><table id="rrhold"></table></div>
+<div id="rrpendbox" hidden><h2>下一個開盤可能進場</h2>
+<div class="mute">訊號出在當天最後一根K棒，用收盤價估算。實際要看開盤價還符不符合條件。</div>
+<div class="panel scroll"><table id="rrpend"></table></div></div>
+<h2>已出場</h2>
+<div class="panel scroll"><table id="rrclosed"></table></div>
+<h2>過去回測（跟上面的模擬單分開）</h2>
+<div class="mute">獲利因子＝總獲利÷總虧損，大於 1 才是賺錢。交易集中在少數幾次大跌，2020 到 2023 年只有 12 筆，所以高獲利因子還沒被證實。不停損最差一筆賠 29.7%。</div>
+<div class="panel scroll"><table id="rrbt"><thead><tr><th>期間</th><th>筆數（不停損）</th><th>不停損獲利因子</th><th>有停損獲利因子</th></tr></thead><tbody><tr><td>2020 到 2023 年（成交量前 270 檔）</td><td>12</td><td>0.94</td><td>2.14</td></tr><tr><td>2023-12 到 2026-12（均量 1,000 張以上）</td><td>236</td><td>9.60</td><td>5.04</td></tr><tr><td>同上，去掉 2026 年 11 月</td><td>141</td><td>4.98</td><td>1.83</td></tr></tbody></table></div>
+<footer>交易日 9:25 到 13:25 每小時掃一次，14:14 收盤後再更新。資料來自 Yahoo，慢約 20 分鐘，不是即時報價。成本是規則價，也就是訊號後下一根 60 分K的開盤價，實際下單不一定買得到。「晚一根才買」是改用進場那根的收盤價重算的報酬，當作對照。每檔最多一筆，每筆假設 10 萬元，已扣手續費 0.1425%×2 和證交稅 0.3%。不停損那本滿 100 筆出場才下結論。個人紀錄與模擬交易，不構成任何投資建議。</footer>
 </main>
 <main id="course" hidden>
 <div class="panel" style="padding:14px 16px;margin-top:22px"><b>只用課程第一單元的規則，沒有加任何我自己的篩選。</b>
@@ -137,7 +154,7 @@ function render(){
   const real=closed.reduce((s,t)=>s+(+t['損益(USDT)']||0),0),win=closed.filter(t=>+t['報酬%']>0).length;
   $('closed').innerHTML=`<thead><tr><th>代幣</th><th>進場</th><th>出場</th><th>原因</th><th>報酬</th><th>損益 USDT</th></tr></thead><tbody>${closed.map(t=>`<tr><td><b>${esc(t['代幣'])}</b></td><td>${esc(t['進場日'])} ${px(+t['進場價'])}</td><td>${esc(t['出場日'])} ${px(+t['出場價'])}</td><td>${esc(t['出場原因'])}</td><td>${pct(+t['報酬%']/100)}</td><td>${usd(+t['損益(USDT)'])}</td></tr>`).join('')||'<tr><td colspan=6 class="empty">還沒有出場紀錄</td></tr>'}</tbody>`;
   const spy=tk['SPYX'];
-  if(!['#tw','#sp'].includes(location.hash))$('kpis').innerHTML=[['持倉',open.length+' 筆'],['未實現（掃描時價）',(unreal>=0?'+':'')+unreal.toFixed(1)+' USDT'],['已實現',(real>=0?'+':'')+real.toFixed(1)+' USDT'+(closed.length?`（勝率 ${Math.round(win/closed.length*100)}%）`:'')],['SPYX 現價',spy?px(spy.price)+(spy.open?' '+(((spy.price/spy.open-1)*100).toFixed(2))+'%':''):'—']].map(([k,v])=>`<div class="kpi"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
+  if(!['#tw','#sp','#rr','#course'].includes(location.hash))$('kpis').innerHTML=[['持倉',open.length+' 筆'],['未實現（掃描時價）',(unreal>=0?'+':'')+unreal.toFixed(1)+' USDT'],['已實現',(real>=0?'+':'')+real.toFixed(1)+' USDT'+(closed.length?`（勝率 ${Math.round(win/closed.length*100)}%）`:'')],['SPYX 現價',spy?px(spy.price)+(spy.open?' '+(((spy.price/spy.open-1)*100).toFixed(2))+'%':''):'—']].map(([k,v])=>`<div class="kpi"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
   $('rule').textContent=scanHead||'';
   const sd=scan[0]?.['日期']||'';$('scaninfo').textContent=sd?`美股 ${sd} 收盤前 30 分鐘掃描；「現價」是掃描時的派網價格`:'還沒有掃描資料';
   $('scan').innerHTML=`<thead><tr><th>代幣</th><th>符合規則</th><th>過去勝率</th><th>掃描價</th><th>現價</th><th>掃描後</th><th>關鍵K低</th></tr></thead><tbody>${scan.map(r=>{const p=tk[r['代幣']]?.price,s=+r['收盤'];return `<tr><td><b>${esc(r['代幣'])}</b> <span class="mute">${esc(r['名稱'])}</span>${chartBtn(tvUS(r['美股']),r['代幣']+' / '+r['美股'])}</td><td class="l">${r['符合規則']=='是'?'<span class="tag" style="border-color:var(--acc);color:var(--acc)">符合，已記錄</span>':`<span class="mute">${esc(r['符合規則'])}</span>`}</td><td>${esc(r['過去勝率(同規則)'])}</td><td>${px(s)}</td><td><b>${px(p)}</b></td><td>${p?pct(p/s-1):'—'}</td><td>${px(+r['關鍵K低'])}</td></tr>`}).join('')||'<tr><td colspan=7 class="empty">今天沒有訊號</td></tr>'}</tbody>`;
@@ -179,14 +196,14 @@ function renderSP(){
   $('spscaninfo').textContent=(sps[0]?`美股 ${sps[0]['日期']} 掃描，${sps.length} 檔出現止跌買訊。`:'')+spsHead;
   $('spscan').innerHTML=`<thead><tr><th>股票</th><th>產業</th><th>符合規則</th><th>過去勝率</th><th>價格</th><th>漲幅</th><th>關鍵K低</th></tr></thead><tbody>${sps.map(r=>`<tr><td>${r['選']=='★'?'<span class="tag" style="border-color:var(--acc);color:var(--acc)">選入</span> ':''}<b>${esc(r['代號'])}</b> <span class="mute">${esc(r['名稱'])}</span>${chartBtn(tvUS(r['代號']),r['代號']+' '+r['名稱'])}</td><td class="l">${esc(r['產業'])}</td><td class="l mute">${esc(r['符合規則'])}</td><td>${esc(r['過去勝率'])}</td><td>${px(+r['價格'])}</td><td>${pct(+r['漲幅']/100)}</td><td>${px(+r['關鍵K低'])}</td></tr>`).join('')||'<tr><td colspan=7 class="empty">沒有訊號</td></tr>'}</tbody>`;
 }
-const chartBtn=(sym,label)=>sym?`<button class="ch" data-sym="${esc(sym)}" data-label="${esc(label||sym)}">K線</button>`:'';
+const chartBtn=(sym,label,iv)=>sym?`<button class="ch" data-iv="${iv||'D'}" data-sym="${esc(sym)}" data-label="${esc(label||sym)}">K線</button>`:'';
 const twSym=(code,mk)=>(mk=='上櫃'?'TPEX:':'TWSE:')+code;
 let tvLoaded;
-function openChart(sym,label){$('mtitle').textContent=label+'（TradingView 日K，RSI 3、10/30/60MA）';$('modal').hidden=false;$('tvc').innerHTML='<div id="tvw" style="height:100%"></div>';
+function openChart(sym,label,iv='D'){$('mtitle').textContent=label+'（TradingView '+(iv=='D'?'日K':iv+' 分K')+'，RSI 3、10/30/60MA）';$('modal').hidden=false;$('tvc').innerHTML='<div id="tvw" style="height:100%"></div>';
   tvLoaded=tvLoaded||new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://s3.tradingview.com/tv.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
-  tvLoaded.then(()=>{new TradingView.widget({container_id:'tvw',autosize:true,symbol:sym,interval:'D',timezone:'Asia/Taipei',theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light',locale:'zh_TW',hide_side_toolbar:false,allow_symbol_change:true,overrides:{'mainSeriesProperties.candleStyle.upColor':'#e0302a','mainSeriesProperties.candleStyle.downColor':'#1a9e55','mainSeriesProperties.candleStyle.borderUpColor':'#e0302a','mainSeriesProperties.candleStyle.borderDownColor':'#1a9e55','mainSeriesProperties.candleStyle.wickUpColor':'#e0302a','mainSeriesProperties.candleStyle.wickDownColor':'#1a9e55'},
+  tvLoaded.then(()=>{new TradingView.widget({container_id:'tvw',autosize:true,symbol:sym,interval:iv,timezone:'Asia/Taipei',theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light',locale:'zh_TW',hide_side_toolbar:false,allow_symbol_change:true,overrides:{'mainSeriesProperties.candleStyle.upColor':'#e0302a','mainSeriesProperties.candleStyle.downColor':'#1a9e55','mainSeriesProperties.candleStyle.borderUpColor':'#e0302a','mainSeriesProperties.candleStyle.borderDownColor':'#1a9e55','mainSeriesProperties.candleStyle.wickUpColor':'#e0302a','mainSeriesProperties.candleStyle.wickDownColor':'#1a9e55'},
     studies:[{id:'MASimple@tv-basicstudies',inputs:{length:10}},{id:'MASimple@tv-basicstudies',inputs:{length:30}},{id:'MASimple@tv-basicstudies',inputs:{length:60}},{id:'RSI@tv-basicstudies',inputs:{length:3}}]})}).catch(()=>{$('tvc').innerHTML='<div class="empty">TradingView 圖表載入失敗，<a href="https://www.tradingview.com/chart/?symbol='+encodeURIComponent(sym)+'" target="_blank" rel="noopener">在 TradingView 開啟</a></div>'})}
-document.addEventListener('click',e=>{const b=e.target.closest('.ch');if(b)openChart(b.dataset.sym,b.dataset.label)});
+document.addEventListener('click',e=>{const b=e.target.closest('.ch');if(b)openChart(b.dataset.sym,b.dataset.label,b.dataset.iv)});
 $('mclose').addEventListener('click',()=>{$('modal').hidden=true;$('tvc').innerHTML=''});
 $('modal').addEventListener('click',e=>{if(e.target.id=='modal'){$('modal').hidden=true;$('tvc').innerHTML=''}});
 addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('modal').hidden){$('modal').hidden=true;$('tvc').innerHTML=''}});
@@ -199,10 +216,28 @@ let vx=[];
 async function loadVIX(){const gv=typeof getData=='function'?getData:async p=>{try{const r=await fetch(p+'?t='+Date.now());return r.ok?await r.text():''}catch{return ''}};
   const a=await gv('data/vix.csv');if(a)vx=objs(csv(a)).filter(r=>+r.VIX>0)}
 function renderVIX(){ // 只顯示狀態，不是買賣訊號；「近 20 個交易日」含最新一天
-  const box=$('vix');box.hidden=location.hash=='#tw'||vx.length<20;if(box.hidden)return;
+  const box=$('vix');box.hidden=['#tw','#rr'].includes(location.hash)||vx.length<20;if(box.hidden)return;
   const w=vx.slice(-20),n=w[19],hi=w.reduce((a,b)=>+b.VIX>+a.VIX?b:a),v=+n.VIX,md=d=>d.slice(5).replace('-','/');
   const st=v>=30?'目前在 30 以上':+hi.VIX>=30?'近 20 個交易日到過 30，現在已回落到 30 以下':'目前在 30 以下，近 20 個交易日也沒到過 30';
   box.innerHTML=`<div class="v"><span>VIX 恐慌指數</span>${v.toFixed(2)}</div><div><b>${st}</b><div class="mute">近 20 個交易日最高 ${(+hi.VIX).toFixed(2)}（${esc(md(hi['日期']))}）。美股 ${esc(md(n['日期']))} ${esc(n['狀態'])}，台北 ${esc(n['更新時間'].slice(5).replace('-','/'))} 更新。只供參考，不是買賣訊號。</div></div>`}
+let rr=[],rrm=[];
+async function loadRR(){const gr=typeof getData=='function'?getData:async p=>{try{const r=await fetch(p+'?t='+Date.now());return r.ok?await r.text():''}catch{return ''}};
+  const [a,b]=await Promise.all([gr('data/tw60_trades.csv'),gr('data/tw60_meta.csv')]);rr=a?objs(csv(a)):[];rrm=b?objs(csv(b)):[]}
+function renderRR(){
+  const C=0.001425,S=0.004425,rnet=(e,x)=>x*(1-S)/(e*(1+C))-1,hm=h=>String(h).padStart(2,'0')+':00',when=(t,k)=>esc(t[k+'日'].slice(5).replace('-','/'))+' '+hm(t[k+'時']);
+  const ok=t=>!t['備註'].includes('資料異常'),of=b=>{const T=rr.filter(t=>t['帳本']==b),o=T.filter(t=>t['狀態']=='持有'),c=T.filter(t=>t['狀態']=='出場'),r=c.filter(ok).map(t=>+t['淨報酬%']);
+    const g=r.filter(v=>v>0).reduce((a,v)=>a+v,0),l=-r.filter(v=>v<=0).reduce((a,v)=>a+v,0);
+    return {o,c,n:r.length,win:r.filter(v=>v>0).length,pf:l>0?g/l:null,real:c.filter(ok).reduce((a,t)=>a+(+t['損益']||0),0),un:o.reduce((a,t)=>a+(+t['現價']?rnet(+t['進場價'],+t['現價'])*1e5:0),0)}};
+  const money=v=>(v>=0?'+':'')+Math.round(v).toLocaleString()+' 元';
+  if(location.hash=='#rr')$('kpis').innerHTML=['不停損','有停損'].map(b=>{const x=of(b);return `<div class="kpi"><span>${b} · 持倉 ${x.o.length} 筆</span><b>${money(x.un)}</b><span>未實現</span></div><div class="kpi"><span>${b} · 已出場 ${x.n} / 100 筆</span><b>${money(x.real)}</b><span>${x.n?`已實現 · 勝率 ${Math.round(x.win/x.n*100)}% · 獲利因子 ${x.pf==null?'—':x.pf.toFixed(2)}`:'已實現'}</span></div>`}).join('');
+  const b=$('rrbook').value,x=of(b),up=rrm.find(r=>r['類型']=='更新'),name=t=>{const [c,m]=t['代號'].split('.');return `<b>${esc(t['名稱'])}</b> <span class="mute">${esc(c)}</span>${chartBtn(twSym(c,m=='TWO'?'上櫃':'上市'),t['名稱']+' '+c,'60')}`};
+  $('rrinfo').textContent=up?`最近掃描 ${up['時間']}，K棒到 ${up['K棒']}。現價慢約 20 分鐘。`:'還沒開始掃描，第一次是 2026-12-28 9:25。';
+  $('rrhold').innerHTML=`<thead><tr><th>股票</th><th>進場</th><th>成本</th><th>現價</th><th>報酬</th><th>損益（元）</th><th>進場時停利價</th><th>關鍵K低點</th><th>風報比</th></tr></thead><tbody>${x.o.map(t=>{const e=+t['進場價'],p=+t['現價'],r=p?rnet(e,p):null;return `<tr><td>${name(t)}${t['備註']?`<div class="mute">${esc(t['備註'])}</div>`:''}</td><td>${when(t,'進場')}</td><td>${px(e)}</td><td><b>${p?px(p):'—'}</b></td><td>${pct(r)}</td><td>${r==null?'—':ntd(r*1e5)}</td><td>${px(+t['進場時停利價'])}</td><td>${px(+t['關鍵K低點'])}</td><td>${(+t['風報比']).toFixed(1)}</td></tr>`}).join('')||'<tr><td colspan=9 class="empty">目前沒有持倉。這個型態多半在大跌後才出現，好幾週沒有單是正常的。</td></tr>'}</tbody>`;
+  const P=rrm.filter(r=>r['類型']=='候選');$('rrpendbox').hidden=!P.length;
+  $('rrpend').innerHTML=`<thead><tr><th>股票</th><th>收盤</th><th>停利價</th><th>關鍵K低點</th></tr></thead><tbody>${P.map(t=>`<tr><td>${name(t)}</td><td>${px(+t['收盤'])}</td><td>${px(+t['停利價'])}</td><td>${px(+t['關鍵K低點'])}</td></tr>`).join('')}</tbody>`;
+  $('rrclosed').innerHTML=`<thead><tr><th>股票</th><th>進場</th><th>成本</th><th>出場</th><th>出場價</th><th>原因</th><th>報酬</th><th>損益（元）</th><th>晚一根才買</th></tr></thead><tbody>${[...x.c].sort((a,b)=>(b['出場日']+hm(b['出場時'])).localeCompare(a['出場日']+hm(a['出場時']))).map(t=>`<tr><td>${name(t)}${t['備註']?`<div class="mute">${esc(t['備註'])}${ok(t)?'':'，不列入統計'}</div>`:''}</td><td>${when(t,'進場')}</td><td>${px(+t['進場價'])}</td><td>${when(t,'出場')}</td><td>${px(+t['出場價'])}</td><td>${esc(t['出場原因'])}</td><td>${pct(+t['淨報酬%']/100)}</td><td>${ntd(+t['損益'])}</td><td>${t['晚一根淨報酬%']===''?'—':pct(+t['晚一根淨報酬%']/100)}</td></tr>`).join('')||'<tr><td colspan=9 class="empty">還沒有出場紀錄</td></tr>'}</tbody>`;
+}
+$('rrbook').addEventListener('change',renderRR);
 const cSym=(m,code,ex)=>m=='台股'?twSym(code,ex):tvUS(m=='美股代幣'?String(code).replace(/X$/,''):code);
 function renderCourse(){
   const fm=$('cmkt').value,fs=$('csig').value,mk=['台股','美股','美股代幣'],cur={台股:'TWD',美股:'USD',美股代幣:'USDT'};
@@ -220,7 +255,7 @@ function renderCourse(){
   $('cclosed').innerHTML=`<thead><tr><th>市場</th><th>代號</th><th>名稱</th><th>進場</th><th>出場</th><th>報酬</th><th>損益</th></tr></thead><tbody>${closed.map(t=>`<tr><td>${esc(t['市場'])}</td><td>${esc(t['代號'])}${chartBtn(cSym(t['市場'],t['代號'],t['交易所']),t['名稱'])}</td><td class="l">${esc(t['名稱'])}</td><td>${esc(t['進場日'])} ${px(+t['進場價'])}</td><td>${esc(t['出場日'])} ${px(+t['現價或出場價'])}</td><td>${pct(t['報酬%']/100)}</td><td>${(+t['損益']).toLocaleString()} ${esc(t['幣別'])}</td></tr>`).join('')||'<tr><td colspan=7 class="empty">還沒有出場紀錄</td></tr>'}</tbody>`;
 }
 $('cmkt').addEventListener('change',renderCourse);$('csig').addEventListener('change',renderCourse);
-function route(){const t={'#tw':'tw','#sp':'sp','#course':'course'}[location.hash]||'us';for(const k of ['us','sp','tw','course']){$(k).hidden=t!=k;$('t-'+k).className=t==k?'on':''}$('h1').textContent={us:'美股代幣看板',sp:'美股止跌買訊看板',tw:'台股止跌買訊看板',course:'課程原版止跌買訊'}[t];document.querySelector('.sub').hidden=t=='tw'||t=='course';render();renderSP();renderTW();renderCourse();renderVIX()}
+function route(){const t={'#tw':'tw','#sp':'sp','#rr':'rr','#course':'course'}[location.hash]||'us';for(const k of ['us','sp','tw','rr','course']){$(k).hidden=t!=k;$('t-'+k).className=t==k?'on':''}$('h1').textContent={us:'美股代幣看板',sp:'美股止跌買訊看板',tw:'台股止跌買訊看板',rr:'台股 60 分風報比 2',course:'課程原版止跌買訊'}[t];document.querySelector('.sub').hidden=t=='tw'||t=='rr'||t=='course';render();renderSP();renderTW();renderRR();renderCourse();renderVIX()}
 addEventListener('hashchange',route);
 function symOf(u){return u.spot||u.perp}
 function connect(list){
@@ -234,12 +269,12 @@ function connect(list){
 }
 function status(){if(!LIVE){$('dot').className='dot';$('status').textContent='價格為掃描時快照'+(snapT?' '+new Date(snapT).toLocaleString('zh-TW'):'')+'（不是即時報價）';return}const on=Date.now()-lastMsg<60000;$('dot').className='dot'+(on?' on':'');$('status').textContent=on?'派網即時連線 · 最後成交 '+new Date(lastMsg).toLocaleTimeString('zh-TW'):(lastMsg?'等待新成交…':'連線派網中…')+(snapT?' · 掃描時價格 '+new Date(snapT).toLocaleString('zh-TW'):'')}
 async function start(){
-  await Promise.all([load(),loadTW(),loadSP(),loadCourse(),loadVIX()]);await snap();route();status();
+  await Promise.all([load(),loadTW(),loadSP(),loadRR(),loadCourse(),loadVIX()]);await snap();route();status();
   const pri=new Set(['SPYX',...led.filter(t=>t['狀態']!='已出場').map(t=>t['代幣']),...scan.map(r=>r['代幣']),...sp.filter(t=>t['狀態']!='已出場').map(t=>t['代號']+'X')]);
   const all=[...uni].sort((a,b)=>(pri.has(b.token)-pri.has(a.token))).map(symOf).filter(Boolean);
   if(LIVE){connect(all.slice(0,95));if(all.length>95)connect(all.slice(95))}
   setInterval(()=>{if(dirty){dirty=false;render();if(location.hash=='#sp')renderSP()}status()},1000);
-  setInterval(async()=>{await load();await loadTW();await loadSP();await loadVIX();renderTW();renderSP();renderVIX();dirty=true},300000);
+  setInterval(async()=>{await load();await loadTW();await loadSP();await loadVIX();await loadRR();renderTW();renderRR();renderSP();renderVIX();dirty=true},300000);
 }
 // 點表格標題排序（升冪／降冪切換）；表格重畫後自動套用同一個排序
 const sortState={},sortObs=new Map();
