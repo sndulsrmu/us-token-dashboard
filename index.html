@@ -47,7 +47,7 @@ th[data-s="1"]::after{content:" ▲"}th[data-s="-1"]::after{content:" ▼"}
 <body>
 <header><div class="in">
 <h1 id="h1">美股代幣看板</h1>
-<nav class="tabs"><a href="#us" id="t-us">美股代幣</a><a href="#sp" id="t-sp">美股</a><a href="#tw" id="t-tw">台股</a><a href="#rr" id="t-rr">台股60分</a><a href="#course" id="t-course">課程原版</a></nav>
+<nav class="tabs"><a href="#us" id="t-us">美股代幣</a><a href="#sp" id="t-sp">美股</a><a href="#tw" id="t-tw">台股</a><a href="#rr" id="t-rr">台股60分 風報比2</a><a href="#rr1" id="t-rr1">台股60分 風報比1</a><a href="#course" id="t-course">課程原版</a></nav>
 <div class="sub"><span class="dot" id="dot"></span><span id="status">載入中…</span> · <span id="rule"></span></div>
 <div class="kpis" id="kpis"></div>
 </div></header>
@@ -88,8 +88,8 @@ th[data-s="1"]::after{content:" ▲"}th[data-s="-1"]::after{content:" ▼"}
 <footer>台股價格是每個交易日 13:00 掃描時與收盤後更新的最新價，不是即時報價（證交所即時報價不開放給外部網頁直接抓）。每筆假設 10 萬元，扣手續費 0.1425%×2、證交稅 0.3%。個人紀錄與模擬交易，不構成任何投資建議。</footer>
 </main>
 <main id="rr" hidden>
-<div class="panel" style="padding:14px 16px;margin-top:22px"><b>台股 60 分鐘，風報比 2 以上才進場的模擬單，2026-12-28 起記。</b>
-<div class="mute" style="margin-top:6px">進場：RL 收紅K、同時 RSI 底背離，之後 60 分K收盤第一次站上關鍵K高點、但還沒站上 10MA，下一根開盤買。離停利價至少 2%，而且到停利價的空間要有到關鍵K低點距離的 2 倍以上，20 日均量 1,000 張以上才做。停利：30MA 下方 1%，盤中碰到就賣。還沒停利前出現止漲賣訊，下一根開盤賣。「有停損」那本另外加一條：60 分K收盤跌破關鍵K低點，下一根開盤賣。</div></div>
+<div class="panel" style="padding:14px 16px;margin-top:22px"><b>台股 60 分鐘，風報比 <span class="rrn">2</span> 以上才進場的模擬單，2026-12-28 起記。</b>
+<div class="mute" style="margin-top:6px">進場：RL 收紅K、同時 RSI 底背離，之後 60 分K收盤第一次站上關鍵K高點、但還沒站上 10MA，下一根開盤買。離停利價至少 2%，而且到停利價的空間要有到關鍵K低點距離的 <span class="rrn">2</span> 倍以上，20 日均量 1,000 張以上才做。停利：30MA 下方 1%，盤中碰到就賣。還沒停利前出現止漲賣訊，下一根開盤賣。「有停損」那本另外加一條：60 分K收盤跌破關鍵K低點，下一根開盤賣。</div><div class="mute" id="rrnote" style="margin-top:6px"></div></div>
 <h2>目前持倉</h2>
 <div><select id="rrbook" aria-label="選擇帳本" style="font:16px inherit;padding:8px;margin:0 8px 10px 0"><option>不停損</option><option>有停損</option></select></div>
 <div class="mute" id="rrinfo"></div>
@@ -100,8 +100,8 @@ th[data-s="1"]::after{content:" ▲"}th[data-s="-1"]::after{content:" ▼"}
 <h2>已出場</h2>
 <div class="panel scroll"><table id="rrclosed"></table></div>
 <h2>過去回測（跟上面的模擬單分開）</h2>
-<div class="mute">獲利因子＝總獲利÷總虧損，大於 1 才是賺錢。交易集中在少數幾次大跌，2020 到 2023 年只有 12 筆，所以高獲利因子還沒被證實。不停損最差一筆賠 29.7%。</div>
-<div class="panel scroll"><table id="rrbt"><thead><tr><th>期間</th><th>筆數（不停損）</th><th>不停損獲利因子</th><th>有停損獲利因子</th></tr></thead><tbody><tr><td>2020 到 2023 年（成交量前 270 檔）</td><td>12</td><td>0.94</td><td>2.14</td></tr><tr><td>2023-12 到 2026-12（均量 1,000 張以上）</td><td>236</td><td>9.60</td><td>5.04</td></tr><tr><td>同上，去掉 2026 年 11 月</td><td>141</td><td>4.98</td><td>1.83</td></tr></tbody></table></div>
+<div class="mute" id="rrbtinfo"></div>
+<div class="panel scroll"><table id="rrbt"><thead><tr><th>期間</th><th>筆數（不停損）</th><th>不停損獲利因子</th><th>有停損獲利因子</th></tr></thead><tbody></tbody></table></div>
 <footer>交易日 9:25 到 13:25 每小時掃一次，14:14 收盤後再更新。資料來自 Yahoo，慢約 20 分鐘，不是即時報價。成本是規則價，也就是訊號後下一根 60 分K的開盤價，實際下單不一定買得到。「晚一根才買」是改用進場那根的收盤價重算的報酬，當作對照。每檔最多一筆，每筆假設 10 萬元，已扣手續費 0.1425%×2 和證交稅 0.3%。不停損那本滿 100 筆出場才下結論。個人紀錄與模擬交易，不構成任何投資建議。</footer>
 </main>
 <main id="course" hidden>
@@ -154,7 +154,7 @@ function render(){
   const real=closed.reduce((s,t)=>s+(+t['損益(USDT)']||0),0),win=closed.filter(t=>+t['報酬%']>0).length;
   $('closed').innerHTML=`<thead><tr><th>代幣</th><th>進場</th><th>出場</th><th>原因</th><th>報酬</th><th>損益 USDT</th></tr></thead><tbody>${closed.map(t=>`<tr><td><b>${esc(t['代幣'])}</b></td><td>${esc(t['進場日'])} ${px(+t['進場價'])}</td><td>${esc(t['出場日'])} ${px(+t['出場價'])}</td><td>${esc(t['出場原因'])}</td><td>${pct(+t['報酬%']/100)}</td><td>${usd(+t['損益(USDT)'])}</td></tr>`).join('')||'<tr><td colspan=6 class="empty">還沒有出場紀錄</td></tr>'}</tbody>`;
   const spy=tk['SPYX'];
-  if(!['#tw','#sp','#rr','#course'].includes(location.hash))$('kpis').innerHTML=[['持倉',open.length+' 筆'],['未實現（掃描時價）',(unreal>=0?'+':'')+unreal.toFixed(1)+' USDT'],['已實現',(real>=0?'+':'')+real.toFixed(1)+' USDT'+(closed.length?`（勝率 ${Math.round(win/closed.length*100)}%）`:'')],['SPYX 現價',spy?px(spy.price)+(spy.open?' '+(((spy.price/spy.open-1)*100).toFixed(2))+'%':''):'—']].map(([k,v])=>`<div class="kpi"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
+  if(!['#tw','#sp','#rr','#rr1','#course'].includes(location.hash))$('kpis').innerHTML=[['持倉',open.length+' 筆'],['未實現（掃描時價）',(unreal>=0?'+':'')+unreal.toFixed(1)+' USDT'],['已實現',(real>=0?'+':'')+real.toFixed(1)+' USDT'+(closed.length?`（勝率 ${Math.round(win/closed.length*100)}%）`:'')],['SPYX 現價',spy?px(spy.price)+(spy.open?' '+(((spy.price/spy.open-1)*100).toFixed(2))+'%':''):'—']].map(([k,v])=>`<div class="kpi"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
   $('rule').textContent=scanHead||'';
   const sd=scan[0]?.['日期']||'';$('scaninfo').textContent=sd?`美股 ${sd} 收盤前 30 分鐘掃描；「現價」是掃描時的派網價格`:'還沒有掃描資料';
   $('scan').innerHTML=`<thead><tr><th>代幣</th><th>符合規則</th><th>過去勝率</th><th>掃描價</th><th>現價</th><th>掃描後</th><th>關鍵K低</th></tr></thead><tbody>${scan.map(r=>{const p=tk[r['代幣']]?.price,s=+r['收盤'];return `<tr><td><b>${esc(r['代幣'])}</b> <span class="mute">${esc(r['名稱'])}</span>${chartBtn(tvUS(r['美股']),r['代幣']+' / '+r['美股'])}</td><td class="l">${r['符合規則']=='是'?'<span class="tag" style="border-color:var(--acc);color:var(--acc)">符合，已記錄</span>':`<span class="mute">${esc(r['符合規則'])}</span>`}</td><td>${esc(r['過去勝率(同規則)'])}</td><td>${px(s)}</td><td><b>${px(p)}</b></td><td>${p?pct(p/s-1):'—'}</td><td>${px(+r['關鍵K低'])}</td></tr>`}).join('')||'<tr><td colspan=7 class="empty">今天沒有訊號</td></tr>'}</tbody>`;
@@ -216,20 +216,28 @@ let vx=[];
 async function loadVIX(){const gv=typeof getData=='function'?getData:async p=>{try{const r=await fetch(p+'?t='+Date.now());return r.ok?await r.text():''}catch{return ''}};
   const a=await gv('data/vix.csv');if(a)vx=objs(csv(a)).filter(r=>+r.VIX>0)}
 function renderVIX(){ // 只顯示狀態，不是買賣訊號；「近 20 個交易日」含最新一天
-  const box=$('vix');box.hidden=['#tw','#rr'].includes(location.hash)||vx.length<20;if(box.hidden)return;
+  const box=$('vix');box.hidden=['#tw','#rr','#rr1'].includes(location.hash)||vx.length<20;if(box.hidden)return;
   const w=vx.slice(-20),n=w[19],hi=w.reduce((a,b)=>+b.VIX>+a.VIX?b:a),v=+n.VIX,md=d=>d.slice(5).replace('-','/');
   const st=v>=30?'目前在 30 以上':+hi.VIX>=30?'近 20 個交易日到過 30，現在已回落到 30 以下':'目前在 30 以下，近 20 個交易日也沒到過 30';
   box.innerHTML=`<div class="v"><span>VIX 恐慌指數</span>${v.toFixed(2)}</div><div><b>${st}</b><div class="mute">近 20 個交易日最高 ${(+hi.VIX).toFixed(2)}（${esc(md(hi['日期']))}）。美股 ${esc(md(n['日期']))} ${esc(n['狀態'])}，台北 ${esc(n['更新時間'].slice(5).replace('-','/'))} 更新。只供參考，不是買賣訊號。</div></div>`}
-let rr=[],rrm=[];
+let rr=[],rrm=[],rrAll={};
+const RRS={rr:{n:2,file:'tw60',note:'門檻較高，單比較少。',info:'獲利因子＝總獲利÷總虧損，大於 1 才是賺錢。交易集中在少數幾次大跌，2020 到 2023 年只有 12 筆，所以高獲利因子還沒被證實。不停損最差一筆賠 29.7%。',
+  bt:[['2020 到 2023 年（成交量前 270 檔）','12','0.94','2.14'],['2023-12 到 2026-12（均量 1,000 張以上）','236','9.60','5.04'],['同上，去掉 2026 年 11 月','141','4.98','1.83']]},
+ rr1:{n:1,file:'tw60rr1',note:'除了風報比門檻是 1，其他規則和「風報比 2」那頁完全相同，兩頁分開記帳。風報比 2 以上的單，通常兩頁都會有。',info:'獲利因子＝總獲利÷總虧損，大於 1 才是賺錢。門檻降到 1，單數約兩倍，但獲利因子比門檻 2 低。交易集中在 2026 年 6 月和 11 月，數字偏樂觀，還沒被證實。不停損最差一筆賠 29.3%。',
+  bt:[['2023-12 到 2026-12（均量 1,000 張以上）','515','4.47','3.54'],['同上，去掉 2026 年 11 月','322','2.71','1.50']]}};
+const rrKey=()=>location.hash=='#rr1'?'rr1':'rr';
 async function loadRR(){const gr=typeof getData=='function'?getData:async p=>{try{const r=await fetch(p+'?t='+Date.now());return r.ok?await r.text():''}catch{return ''}};
-  const [a,b]=await Promise.all([gr('data/tw60_trades.csv'),gr('data/tw60_meta.csv')]);rr=a?objs(csv(a)):[];rrm=b?objs(csv(b)):[]}
+  await Promise.all(Object.keys(RRS).map(async k=>{const [a,b]=await Promise.all([gr(`data/${RRS[k].file}_trades.csv`),gr(`data/${RRS[k].file}_meta.csv`)]);rrAll[k]={t:a?objs(csv(a)):[],m:b?objs(csv(b)):[]}}))}
 function renderRR(){
+  const V=RRS[rrKey()],on=['#rr','#rr1'].includes(location.hash);({t:rr,m:rrm}=rrAll[rrKey()]||{t:[],m:[]});
+  document.querySelectorAll('.rrn').forEach(e=>e.textContent=V.n);$('rrnote').textContent=V.note;$('rrbtinfo').textContent=V.info;
+  $('rrbt').tBodies[0].innerHTML=V.bt.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
   const C=0.001425,S=0.004425,rnet=(e,x)=>x*(1-S)/(e*(1+C))-1,hm=h=>String(h).padStart(2,'0')+':00',when=(t,k)=>esc(t[k+'日'].slice(5).replace('-','/'))+' '+hm(t[k+'時']);
   const ok=t=>!t['備註'].includes('資料異常'),of=b=>{const T=rr.filter(t=>t['帳本']==b),o=T.filter(t=>t['狀態']=='持有'),c=T.filter(t=>t['狀態']=='出場'),r=c.filter(ok).map(t=>+t['淨報酬%']);
     const g=r.filter(v=>v>0).reduce((a,v)=>a+v,0),l=-r.filter(v=>v<=0).reduce((a,v)=>a+v,0);
     return {o,c,n:r.length,win:r.filter(v=>v>0).length,pf:l>0?g/l:null,real:c.filter(ok).reduce((a,t)=>a+(+t['損益']||0),0),un:o.reduce((a,t)=>a+(+t['現價']?rnet(+t['進場價'],+t['現價'])*1e5:0),0)}};
   const money=v=>(v>=0?'+':'')+Math.round(v).toLocaleString()+' 元';
-  if(location.hash=='#rr')$('kpis').innerHTML=['不停損','有停損'].map(b=>{const x=of(b);return `<div class="kpi"><span>${b} · 持倉 ${x.o.length} 筆</span><b>${money(x.un)}</b><span>未實現</span></div><div class="kpi"><span>${b} · 已出場 ${x.n} / 100 筆</span><b>${money(x.real)}</b><span>${x.n?`已實現 · 勝率 ${Math.round(x.win/x.n*100)}% · 獲利因子 ${x.pf==null?'—':x.pf.toFixed(2)}`:'已實現'}</span></div>`}).join('');
+  if(on)$('kpis').innerHTML=['不停損','有停損'].map(b=>{const x=of(b);return `<div class="kpi"><span>${b} · 持倉 ${x.o.length} 筆</span><b>${money(x.un)}</b><span>未實現</span></div><div class="kpi"><span>${b} · 已出場 ${x.n} / 100 筆</span><b>${money(x.real)}</b><span>${x.n?`已實現 · 勝率 ${Math.round(x.win/x.n*100)}% · 獲利因子 ${x.pf==null?'—':x.pf.toFixed(2)}`:'已實現'}</span></div>`}).join('');
   const b=$('rrbook').value,x=of(b),up=rrm.find(r=>r['類型']=='更新'),name=t=>{const [c,m]=t['代號'].split('.');return `<b>${esc(t['名稱'])}</b> <span class="mute">${esc(c)}</span>${chartBtn(twSym(c,m=='TWO'?'上櫃':'上市'),t['名稱']+' '+c,'60')}`};
   $('rrinfo').textContent=up?`最近掃描 ${up['時間']}，K棒到 ${up['K棒']}。現價慢約 20 分鐘。`:'還沒開始掃描，第一次是 2026-12-28 9:25。';
   $('rrhold').innerHTML=`<thead><tr><th>股票</th><th>進場</th><th>成本</th><th>現價</th><th>報酬</th><th>損益（元）</th><th>進場時停利價</th><th>關鍵K低點</th><th>風報比</th></tr></thead><tbody>${x.o.map(t=>{const e=+t['進場價'],p=+t['現價'],r=p?rnet(e,p):null;return `<tr><td>${name(t)}${t['備註']?`<div class="mute">${esc(t['備註'])}</div>`:''}</td><td>${when(t,'進場')}</td><td>${px(e)}</td><td><b>${p?px(p):'—'}</b></td><td>${pct(r)}</td><td>${r==null?'—':ntd(r*1e5)}</td><td>${px(+t['進場時停利價'])}</td><td>${px(+t['關鍵K低點'])}</td><td>${(+t['風報比']).toFixed(1)}</td></tr>`}).join('')||'<tr><td colspan=9 class="empty">目前沒有持倉。這個型態多半在大跌後才出現，好幾週沒有單是正常的。</td></tr>'}</tbody>`;
@@ -255,7 +263,7 @@ function renderCourse(){
   $('cclosed').innerHTML=`<thead><tr><th>市場</th><th>代號</th><th>名稱</th><th>進場</th><th>出場</th><th>報酬</th><th>損益</th></tr></thead><tbody>${closed.map(t=>`<tr><td>${esc(t['市場'])}</td><td>${esc(t['代號'])}${chartBtn(cSym(t['市場'],t['代號'],t['交易所']),t['名稱'])}</td><td class="l">${esc(t['名稱'])}</td><td>${esc(t['進場日'])} ${px(+t['進場價'])}</td><td>${esc(t['出場日'])} ${px(+t['現價或出場價'])}</td><td>${pct(t['報酬%']/100)}</td><td>${(+t['損益']).toLocaleString()} ${esc(t['幣別'])}</td></tr>`).join('')||'<tr><td colspan=7 class="empty">還沒有出場紀錄</td></tr>'}</tbody>`;
 }
 $('cmkt').addEventListener('change',renderCourse);$('csig').addEventListener('change',renderCourse);
-function route(){const t={'#tw':'tw','#sp':'sp','#rr':'rr','#course':'course'}[location.hash]||'us';for(const k of ['us','sp','tw','rr','course']){$(k).hidden=t!=k;$('t-'+k).className=t==k?'on':''}$('h1').textContent={us:'美股代幣看板',sp:'美股止跌買訊看板',tw:'台股止跌買訊看板',rr:'台股 60 分風報比 2',course:'課程原版止跌買訊'}[t];document.querySelector('.sub').hidden=t=='tw'||t=='rr'||t=='course';render();renderSP();renderTW();renderRR();renderCourse();renderVIX()}
+function route(){const t={'#tw':'tw','#sp':'sp','#rr':'rr','#rr1':'rr1','#course':'course'}[location.hash]||'us';for(const k of ['us','sp','tw','rr','rr1','course']){if(k!='rr1')$(k).hidden=(t=='rr1'?'rr':t)!=k;$('t-'+k).className=t==k?'on':''}$('h1').textContent={us:'美股代幣看板',sp:'美股止跌買訊看板',tw:'台股止跌買訊看板',rr:'台股 60 分風報比 2',rr1:'台股 60 分風報比 1',course:'課程原版止跌買訊'}[t];document.querySelector('.sub').hidden=t=='tw'||t=='rr'||t=='rr1'||t=='course';render();renderSP();renderTW();renderRR();renderCourse();renderVIX()}
 addEventListener('hashchange',route);
 function symOf(u){return u.spot||u.perp}
 function connect(list){
