@@ -36,6 +36,7 @@ th:first-child,td:first-child,td.l{text-align:left}td.l{white-space:normal;min-w
 .bar{height:6px;background:var(--line);position:relative;margin-top:4px;min-width:90px}.bar i{position:absolute;top:0;bottom:0;background:var(--acc)}
 input{font:16px inherit;padding:10px 12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:min(320px,100%);margin-bottom:10px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#888;margin-right:6px}.dot.on{background:#4cc27a}
+.pos{color:var(--up);border-color:currentColor}.neg{color:var(--dn);border-color:currentColor}.tags{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px}.info td{white-space:normal;text-align:left;vertical-align:top}.info td:first-child{white-space:nowrap}.info th{text-align:left}.info td+td{min-width:230px}@media(max-width:700px){.info thead{display:none}.info tbody,.info tr,.info td{display:block}.info tr{border-bottom:1px solid var(--line);padding:6px 0}.info td{border:0;padding:4px 10px}}
 .empty{padding:18px;color:var(--mute)}
 footer{color:var(--mute);font-size:13px;margin-top:30px}
 th[data-s="1"]::after{content:" ▲"}th[data-s="-1"]::after{content:" ▼"}
@@ -47,7 +48,7 @@ th[data-s="1"]::after{content:" ▲"}th[data-s="-1"]::after{content:" ▼"}
 <body>
 <header><div class="in">
 <h1 id="h1">美股代幣看板</h1>
-<nav class="tabs"><a href="#us" id="t-us">美股代幣</a><a href="#sp" id="t-sp">美股</a><a href="#tw" id="t-tw">台股</a><a href="#rr" id="t-rr">台股60分 風報比2</a><a href="#rr1" id="t-rr1">台股60分 風報比1</a><a href="#course" id="t-course">課程原版</a></nav>
+<nav class="tabs"><a href="#us" id="t-us">美股代幣</a><a href="#sp" id="t-sp">美股</a><a href="#tw" id="t-tw">台股</a><a href="#stop" id="t-stop">止跌買訊</a><a href="#rr" id="t-rr">台股60分 風報比2</a><a href="#rr1" id="t-rr1">台股60分 風報比1</a><a href="#course" id="t-course">課程原版</a></nav>
 <div class="sub"><span class="dot" id="dot"></span><span id="status">載入中…</span> · <span id="rule"></span></div>
 <div class="kpis" id="kpis"></div>
 </div></header>
@@ -80,12 +81,22 @@ th[data-s="1"]::after{content:" ▲"}th[data-s="-1"]::after{content:" ▼"}
 <h2>台股模擬持倉</h2>
 <div class="mute" id="twinfo"></div>
 <div class="panel scroll"><table id="twhold"></table></div>
+<h2>持倉與選股的基本面、新聞面</h2>
+<div class="mute">每個交易日更新，只供參考，不影響模擬單進出場。基本面看三項：單月營收、累計營收、最近一季獲利是否比去年同期好，三項都好是偏強，都不好是偏弱，缺資料就寫資料不足。新聞面是看近 14 天標題整理的。</div>
+<div class="panel scroll"><table id="twnews" class="info"></table></div>
 <h2>台股最新選股（每產業一檔）</h2>
 <div class="mute" id="twpickinfo"></div>
 <div class="panel scroll"><table id="twpick"></table></div>
 <h2>台股已出場</h2>
 <div class="panel scroll"><table id="twclosed"></table></div>
 <footer>台股價格是每個交易日 13:00 掃描時與收盤後更新的最新價，不是即時報價（證交所即時報價不開放給外部網頁直接抓）。每筆假設 10 萬元，扣手續費 0.1425%×2、證交稅 0.3%。個人紀錄與模擬交易，不構成任何投資建議。</footer>
+</main>
+<main id="stop" hidden>
+<h2>台股日K 止跌買訊</h2>
+<div class="mute" id="stopinfo"></div>
+<div style="margin-top:10px"><select id="stopsig" aria-label="訊號" style="font:16px inherit;padding:8px;margin:0 8px 10px 0"><option value="止跌買訊">止跌買訊</option><option value="只稱止跌">只稱止跌</option><option value="">兩種都看</option></select><select id="stopflt" aria-label="篩選" style="font:16px inherit;padding:8px;margin:0 8px 10px 0"><option value="">不篩選</option><option value="嚴選">只看嚴選</option><option value="30MA之上">只看站上 30MA</option></select><select id="stopvol" aria-label="成交量" style="font:16px inherit;padding:8px;margin:0 8px 10px 0"><option value="0">不限成交量</option><option value="100">100 張以上</option><option value="1000">1,000 張以上</option></select></div>
+<div class="panel scroll"><table id="stoptb"></table></div>
+<footer>範圍是上市和上櫃全部股票，用日K判斷。止跌買訊：收盤站上關鍵K棒（RL 或凸）的最高價，而且站上 10MA。只稱止跌：過了關鍵K高點，但還沒站上 10MA。嚴選：止跌買訊，加上 60MA 上彎、大盤在 60MA 之上、成交量超過 20 日均量 1.5 倍。盤中量還沒累積完，所以嚴選在盤中會偏少。交易日 9:25 到 13:25 每小時掃一次，14:14 收盤後再更新。資料來自 Yahoo，盤中慢約 20 分鐘。基本面只查止跌買訊的前 60 檔，看單月營收、累計營收、最近一季獲利是否都比去年同期好。這一頁只列訊號，不是模擬單。個人紀錄，不構成任何投資建議。</footer>
 </main>
 <main id="rr" hidden>
 <div class="panel" style="padding:14px 16px;margin-top:22px"><b>台股 60 分鐘，風報比 <span class="rrn">2</span> 以上才進場的模擬單，2026-12-28 起記。</b>
@@ -97,6 +108,9 @@ th[data-s="1"]::after{content:" ▲"}th[data-s="-1"]::after{content:" ▼"}
 <div id="rrpendbox" hidden><h2>下一個開盤可能進場</h2>
 <div class="mute">訊號出在當天最後一根K棒，用收盤價估算。實際要看開盤價還符不符合條件。</div>
 <div class="panel scroll"><table id="rrpend"></table></div></div>
+<div id="rrnewsbox" hidden><h2>基本面、新聞面</h2>
+<div class="mute">每個交易日更新，只供參考，不影響模擬單進出場。基本面看三項：單月營收、累計營收、最近一季獲利是否比去年同期好，三項都好是偏強，都不好是偏弱，缺資料就寫資料不足。新聞面是看近 14 天標題整理的。</div>
+<div class="panel scroll"><table id="rrnews" class="info"></table></div></div>
 <h2>已出場</h2>
 <div class="panel scroll"><table id="rrclosed"></table></div>
 <h2>過去回測（跟上面的模擬單分開）</h2>
@@ -154,7 +168,7 @@ function render(){
   const real=closed.reduce((s,t)=>s+(+t['損益(USDT)']||0),0),win=closed.filter(t=>+t['報酬%']>0).length;
   $('closed').innerHTML=`<thead><tr><th>代幣</th><th>進場</th><th>出場</th><th>原因</th><th>報酬</th><th>損益 USDT</th></tr></thead><tbody>${closed.map(t=>`<tr><td><b>${esc(t['代幣'])}</b></td><td>${esc(t['進場日'])} ${px(+t['進場價'])}</td><td>${esc(t['出場日'])} ${px(+t['出場價'])}</td><td>${esc(t['出場原因'])}</td><td>${pct(+t['報酬%']/100)}</td><td>${usd(+t['損益(USDT)'])}</td></tr>`).join('')||'<tr><td colspan=6 class="empty">還沒有出場紀錄</td></tr>'}</tbody>`;
   const spy=tk['SPYX'];
-  if(!['#tw','#sp','#rr','#rr1','#course'].includes(location.hash))$('kpis').innerHTML=[['持倉',open.length+' 筆'],['未實現（掃描時價）',(unreal>=0?'+':'')+unreal.toFixed(1)+' USDT'],['已實現',(real>=0?'+':'')+real.toFixed(1)+' USDT'+(closed.length?`（勝率 ${Math.round(win/closed.length*100)}%）`:'')],['SPYX 現價',spy?px(spy.price)+(spy.open?' '+(((spy.price/spy.open-1)*100).toFixed(2))+'%':''):'—']].map(([k,v])=>`<div class="kpi"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
+  if(!['#tw','#stop','#sp','#rr','#rr1','#course'].includes(location.hash))$('kpis').innerHTML=[['持倉',open.length+' 筆'],['未實現（掃描時價）',(unreal>=0?'+':'')+unreal.toFixed(1)+' USDT'],['已實現',(real>=0?'+':'')+real.toFixed(1)+' USDT'+(closed.length?`（勝率 ${Math.round(win/closed.length*100)}%）`:'')],['SPYX 現價',spy?px(spy.price)+(spy.open?' '+(((spy.price/spy.open-1)*100).toFixed(2))+'%':''):'—']].map(([k,v])=>`<div class="kpi"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
   $('rule').textContent=scanHead||'';
   const sd=scan[0]?.['日期']||'';$('scaninfo').textContent=sd?`美股 ${sd} 收盤前 30 分鐘掃描；「現價」是掃描時的派網價格`:'還沒有掃描資料';
   $('scan').innerHTML=`<thead><tr><th>代幣</th><th>符合規則</th><th>過去勝率</th><th>掃描價</th><th>現價</th><th>掃描後</th><th>關鍵K低</th></tr></thead><tbody>${scan.map(r=>{const p=tk[r['代幣']]?.price,s=+r['收盤'];return `<tr><td><b>${esc(r['代幣'])}</b> <span class="mute">${esc(r['名稱'])}</span>${chartBtn(tvUS(r['美股']),r['代幣']+' / '+r['美股'])}</td><td class="l">${r['符合規則']=='是'?'<span class="tag" style="border-color:var(--acc);color:var(--acc)">符合，已記錄</span>':`<span class="mute">${esc(r['符合規則'])}</span>`}</td><td>${esc(r['過去勝率(同規則)'])}</td><td>${px(s)}</td><td><b>${px(p)}</b></td><td>${p?pct(p/s-1):'—'}</td><td>${px(+r['關鍵K低'])}</td></tr>`}).join('')||'<tr><td colspan=7 class="empty">今天沒有訊號</td></tr>'}</tbody>`;
@@ -175,12 +189,29 @@ function renderTW(){
   const unreal=open.reduce((s,t)=>s+(+t['損益(元)']||0),0),real=closed.reduce((s,t)=>s+(+t['損益(元)']||0),0),win=closed.filter(t=>+t['報酬%']>0).length;
   if(location.hash=='#tw')$('kpis').innerHTML=[['持倉',open.filter(t=>t['狀態']=='持有中').length+' 筆'],['待進場',open.filter(t=>t['狀態']=='待進場').length+' 筆'],['未實現',(unreal>=0?'+':'')+Math.round(unreal).toLocaleString()+' 元'],['已實現',(real>=0?'+':'')+Math.round(real).toLocaleString()+' 元'+(closed.length?`（勝率 ${Math.round(win/closed.length*100)}%）`:'')]].map(([k,v])=>`<div class="kpi"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
   $('twinfo').textContent=tw.length?'現價＝最近一次更新的價格（13:00 盤中或收盤）':'還沒有台股帳本資料';
-  $('twhold').innerHTML=`<thead><tr><th>股票</th><th>產業</th><th>狀態</th><th>進場</th><th>現價</th><th>報酬</th><th>損益（元）</th><th>出場條件</th></tr></thead><tbody>${open.map(t=>{const e=+t['進場價'],weak=t['規則']=='弱勢盤反彈';return `<tr><td><b>${esc(t['名稱'])}</b> <span class="mute">${esc(t['代號'])}</span>${chartBtn(twSym(t['代號'],t['市場']),t['名稱']+' '+t['代號'])}<div class="mute">${esc(t['規則'])} · 勝率依據 ${esc(t['勝率依據'])}</div></td><td class="l">${esc(t['產業'])}</td><td>${esc(t['狀態'])}${t['收盤確認']&&t['收盤確認']!='是'?'<div class="mute">'+esc(t['收盤確認'])+'</div>':''}</td><td>${e?esc(t['進場日'])+(t['進場時間']?' '+esc(t['進場時間']):'')+'<div>成本 '+px(e)+'</div>':'<span class="mute">'+esc(t['進場方式'])+'</span>'}</td><td><b>${t['出場價']?px(+t['出場價']):'—'}</b></td><td>${t['報酬%']?pct(+t['報酬%']/100):'—'}</td><td>${t['損益(元)']?ntd(+t['損益(元)']):'—'}</td><td>${weak?(e?'目標 '+px(e*1.08)+' · 20 天':'+8% 或 20 天'):'停損 '+px(+t['關鍵K低'])}</td></tr>`}).join('')||'<tr><td colspan=8 class="empty">目前沒有持倉</td></tr>'}</tbody>`;
+  $('twhold').innerHTML=`<thead><tr><th>股票</th><th>產業</th><th>狀態</th><th>進場</th><th>現價</th><th>報酬</th><th>損益（元）</th><th>出場條件</th></tr></thead><tbody>${open.map(t=>{const e=+t['進場價'],weak=t['規則']=='弱勢盤反彈';return `<tr><td><b>${esc(t['名稱'])}</b> <span class="mute">${esc(t['代號'])}</span>${chartBtn(twSym(t['代號'],t['市場']),t['名稱']+' '+t['代號'])}<div class="mute">${esc(t['規則'])} · 勝率依據 ${esc(t['勝率依據'])}</div>${tags(t['代號'])}</td><td class="l">${esc(t['產業'])}</td><td>${esc(t['狀態'])}${t['收盤確認']&&t['收盤確認']!='是'?'<div class="mute">'+esc(t['收盤確認'])+'</div>':''}</td><td>${e?esc(t['進場日'])+(t['進場時間']?' '+esc(t['進場時間']):'')+'<div>成本 '+px(e)+'</div>':'<span class="mute">'+esc(t['進場方式'])+'</span>'}</td><td><b>${t['出場價']?px(+t['出場價']):'—'}</b></td><td>${t['報酬%']?pct(+t['報酬%']/100):'—'}</td><td>${t['損益(元)']?ntd(+t['損益(元)']):'—'}</td><td>${weak?(e?'目標 '+px(e*1.08)+' · 20 天':'+8% 或 20 天'):'停損 '+px(+t['關鍵K低'])}</td></tr>`}).join('')||'<tr><td colspan=8 class="empty">目前沒有持倉</td></tr>'}</tbody>`;
   $('twclosed').innerHTML=`<thead><tr><th>股票</th><th>進場</th><th>出場</th><th>原因</th><th>報酬</th><th>損益（元）</th></tr></thead><tbody>${closed.map(t=>`<tr><td><b>${esc(t['名稱'])}</b> ${esc(t['代號'])}</td><td>${esc(t['進場日'])} ${px(+t['進場價'])}</td><td>${esc(t['出場日'])} ${px(+t['出場價'])}</td><td>${esc(t['出場原因'])}</td><td>${pct(+t['報酬%']/100)}</td><td>${ntd(+t['損益(元)'])}</td></tr>`).join('')||'<tr><td colspan=6 class="empty">還沒有出場紀錄</td></tr>'}</tbody>`;
   $('twpickinfo').textContent=twpHead;
-  const sel=twp.filter(r=>r['選']=='★');
-  $('twpick').innerHTML=`<thead><tr><th>股票</th><th>產業</th><th>收盤</th><th>漲幅</th><th>關鍵K低</th><th>過去勝率</th></tr></thead><tbody>${sel.map(r=>`<tr><td><b>${esc(r['名稱'])}</b> <span class="mute">${esc(r['代號'])}</span>${chartBtn(twSym(r['代號'],r['市場']),r['名稱']+' '+r['代號'])}</td><td class="l">${esc(r['產業'])}</td><td>${px(+r['收盤'])}</td><td>${pct(+r['漲幅']/100)}</td><td>${px(+r['關鍵K低'])}</td><td>${esc(r['勝'])}/${esc(r['筆'])}（${esc(r['勝率'])}%）</td></tr>`).join('')||'<tr><td colspan=6 class="empty">沒有選股</td></tr>'}</tbody>`;
+  const sel=twp.filter(r=>r['選']=='★');infoTable('twnews',[...open,...sel].map(r=>[r['代號'],r['名稱']]));
+  $('twpick').innerHTML=`<thead><tr><th>股票</th><th>產業</th><th>收盤</th><th>漲幅</th><th>關鍵K低</th><th>過去勝率</th></tr></thead><tbody>${sel.map(r=>`<tr><td><b>${esc(r['名稱'])}</b> <span class="mute">${esc(r['代號'])}</span>${chartBtn(twSym(r['代號'],r['市場']),r['名稱']+' '+r['代號'])}${tags(r['代號'])}</td><td class="l">${esc(r['產業'])}</td><td>${px(+r['收盤'])}</td><td>${pct(+r['漲幅']/100)}</td><td>${px(+r['關鍵K低'])}</td><td>${esc(r['勝'])}/${esc(r['筆'])}（${esc(r['勝率'])}%）</td></tr>`).join('')||'<tr><td colspan=6 class="empty">沒有選股</td></tr>'}</tbody>`;
 }
+let inf={},stp=[];
+async function loadStop(){const gs=typeof getData=='function'?getData:async p=>{try{const r=await fetch(p+'?t='+Date.now());return r.ok?await r.text():''}catch{return ''}};
+  const [a,b]=await Promise.all([gs('data/tw_info.csv'),gs('data/tw_stop.csv')]);if(a)inf=Object.fromEntries(objs(csv(a)).map(r=>[r['代號'].split('.')[0],r]));if(b)stp=objs(csv(b))}
+const mood=v=>['偏強','正面'].includes(v)?' pos':['偏弱','負面'].includes(v)?' neg':'';
+const infTag=(k,v)=>v&&v!='查不到'?`<span class="tag${mood(v)}">${k} ${esc(v)}</span>`:`<span class="tag mute">${k} ${k=='新聞'&&v?'近期沒有':'待整理'}</span>`;
+const tags=(code,news=true)=>{const r=inf[code];return news||r?.['基本面']?`<div class="tags">${infTag('基本面',r?.['基本面'])}${news?infTag('新聞',r?.['新聞面']):''}${r?.['注意']?`<span class="tag neg">${esc(r['注意'])}</span>`:''}</div>`:''};
+function infoTable(id,L){const seen=new Set();L=L.filter(([c])=>!seen.has(c)&&seen.add(c));$(id).innerHTML=`<thead><tr><th>股票</th><th>基本面</th><th>新聞面</th></tr></thead><tbody>${L.map(([c,n])=>{const r=inf[c]||{},u=/^https:\/\//.test(r['新聞連結']||'')?r['新聞連結']:'',d=(r['新聞日期']||'').slice(5).replace('-','/'),at=t=>t?` <span class="mute">${esc(t.slice(5,16).replace('-','/'))} 更新</span>`:'';
+  return `<tr><td><b>${esc(n)}</b> <span class="mute">${esc(c)}</span></td><td>${infTag('基本面',r['基本面'])}${r['注意']?` <span class="tag neg">${esc(r['注意'])}</span>`:''}${at(r['基本面更新時間'])}<div>${esc(r['基本面重點'])}</div></td><td>${infTag('新聞',r['新聞面'])}${at(r['新聞整理時間'])}<div>${esc(r['新聞重點'])}${u?` <a href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="color:var(--acc);white-space:nowrap">${d} 新聞</a>`:''}</div></td></tr>`}).join('')||'<tr><td colspan=3 class="empty">目前沒有股票</td></tr>'}</tbody>`}
+function renderStop(){
+  const up=stp.find(r=>r['訊號']=='更新'),A=stp.filter(r=>r['訊號']!='更新'),B=A.filter(r=>r['訊號']=='止跌買訊'),on=location.hash=='#stop',yes=k=>B.filter(r=>r[k]=='是').length;
+  if(on)$('kpis').innerHTML=[['止跌買訊',B.length+' 檔'],['其中嚴選',yes('嚴選')+' 檔'],['其中站上 30MA',yes('30MA之上')+' 檔'],['只稱止跌',A.length-B.length+' 檔']].map(([k,v])=>`<div class="kpi"><span>${k}</span><b>${v}</b></div>`).join('');
+  const [d,h]=(up?.['更新時間']||'').split(' '),live=up&&d==up['日期']&&h<'13:50';
+  $('stopinfo').innerHTML=up?`${esc(up['日期'])} 日K，${esc(up['更新時間'].slice(5).replace('-','/'))} 掃描。`+(live?'<b style="color:var(--ink)">今天的日K還沒收完，這些訊號到收盤前都可能消失。</b>':'已用收盤價確認。'):'還沒有掃描資料';
+  const sg=$('stopsig').value,fl=$('stopflt').value,vo=+$('stopvol').value,L=A.filter(r=>(!sg||r['訊號']==sg)&&(!fl||r[fl]=='是')&&+r['成交量(張)']>=vo),hot=t=>`<span class="tag" style="border-color:var(--acc);color:var(--acc)">${t}</span>`;
+  $('stoptb').innerHTML=`<thead><tr><th>股票</th><th>訊號</th><th>現價</th><th>關鍵K高點</th><th>關鍵K低點</th><th>離低點</th><th>10MA</th><th>成交量（張）</th><th>量比</th></tr></thead><tbody>${L.map(r=>`<tr><td><b>${esc(r['名稱'])}</b> <span class="mute">${esc(r['代號'])}</span>${chartBtn(twSym(r['代號'],r['市場']),r['名稱']+' '+r['代號'])}${tags(r['代號'],false)}</td><td>${esc(r['訊號'])}${r['嚴選']=='是'?' '+hot('嚴選'):''}${r['30MA之上']=='是'?' '+hot('30MA 之上'):''}</td><td><b>${px(+r['收盤'])}</b></td><td>${px(+r['關鍵K高'])}</td><td>${px(+r['停損(關鍵K低)'])}</td><td>${(+r['風險%']).toFixed(1)}%</td><td>${px(+r['10MA'])}</td><td>${(+r['成交量(張)']).toLocaleString()}</td><td>${(+r['量比']).toFixed(2)}</td></tr>`).join('')||`<tr><td colspan=9 class="empty">${A.length?'這個條件下沒有股票':'目前沒有訊號'}</td></tr>`}</tbody>`;
+}
+for(const i of ['stopsig','stopflt','stopvol'])$(i).addEventListener('change',renderStop);
 let sp=[],sps=[],spsHead='';
 async function loadSP(){const g=async p=>{try{const r=await fetch(p+'?t='+Date.now());return r.ok?await r.text():''}catch{return ''}};
   const [a,b]=await Promise.all([g('data/sp_paper_trades.csv'),g('data/sp_scan_latest.csv')]);sp=a?objs(csv(a)):[];if(b){const rr=csv(b);spsHead=rr[0][0];sps=objs(rr.slice(1))}}
@@ -216,7 +247,7 @@ let vx=[];
 async function loadVIX(){const gv=typeof getData=='function'?getData:async p=>{try{const r=await fetch(p+'?t='+Date.now());return r.ok?await r.text():''}catch{return ''}};
   const a=await gv('data/vix.csv');if(a)vx=objs(csv(a)).filter(r=>+r.VIX>0)}
 function renderVIX(){ // 只顯示狀態，不是買賣訊號；「近 20 個交易日」含最新一天
-  const box=$('vix');box.hidden=['#tw','#rr','#rr1'].includes(location.hash)||vx.length<20;if(box.hidden)return;
+  const box=$('vix');box.hidden=['#tw','#stop','#rr','#rr1'].includes(location.hash)||vx.length<20;if(box.hidden)return;
   const w=vx.slice(-20),n=w[19],hi=w.reduce((a,b)=>+b.VIX>+a.VIX?b:a),v=+n.VIX,md=d=>d.slice(5).replace('-','/');
   const st=v>=30?'目前在 30 以上':+hi.VIX>=30?'近 20 個交易日到過 30，現在已回落到 30 以下':'目前在 30 以下，近 20 個交易日也沒到過 30';
   box.innerHTML=`<div class="v"><span>VIX 恐慌指數</span>${v.toFixed(2)}</div><div><b>${st}</b><div class="mute">近 20 個交易日最高 ${(+hi.VIX).toFixed(2)}（${esc(md(hi['日期']))}）。美股 ${esc(md(n['日期']))} ${esc(n['狀態'])}，台北 ${esc(n['更新時間'].slice(5).replace('-','/'))} 更新。只供參考，不是買賣訊號。</div></div>`}
@@ -240,9 +271,9 @@ function renderRR(){
   if(on)$('kpis').innerHTML=['不停損','有停損'].map(b=>{const x=of(b);return `<div class="kpi"><span>${b} · 持倉 ${x.o.length} 筆</span><b>${money(x.un)}</b><span>未實現</span></div><div class="kpi"><span>${b} · 已出場 ${x.n} / 100 筆</span><b>${money(x.real)}</b><span>${x.n?`已實現 · 勝率 ${Math.round(x.win/x.n*100)}% · 獲利因子 ${x.pf==null?'—':x.pf.toFixed(2)}`:'已實現'}</span></div>`}).join('');
   const b=$('rrbook').value,x=of(b),up=rrm.find(r=>r['類型']=='更新'),name=t=>{const [c,m]=t['代號'].split('.');return `<b>${esc(t['名稱'])}</b> <span class="mute">${esc(c)}</span>${chartBtn(twSym(c,m=='TWO'?'上櫃':'上市'),t['名稱']+' '+c,'60')}`};
   $('rrinfo').textContent=up?`最近掃描 ${up['時間']}，K棒到 ${up['K棒']}。現價慢約 20 分鐘。`:'還沒開始掃描，第一次是 2026-12-28 9:25。';
-  $('rrhold').innerHTML=`<thead><tr><th>股票</th><th>進場</th><th>成本</th><th>現價</th><th>報酬</th><th>損益（元）</th><th>進場時停利價</th><th>關鍵K低點</th><th>風報比</th></tr></thead><tbody>${x.o.map(t=>{const e=+t['進場價'],p=+t['現價'],r=p?rnet(e,p):null;return `<tr><td>${name(t)}${t['備註']?`<div class="mute">${esc(t['備註'])}</div>`:''}</td><td>${when(t,'進場')}</td><td>${px(e)}</td><td><b>${p?px(p):'—'}</b></td><td>${pct(r)}</td><td>${r==null?'—':ntd(r*1e5)}</td><td>${px(+t['進場時停利價'])}</td><td>${px(+t['關鍵K低點'])}</td><td>${(+t['風報比']).toFixed(1)}</td></tr>`}).join('')||'<tr><td colspan=9 class="empty">目前沒有持倉。這個型態多半在大跌後才出現，好幾週沒有單是正常的。</td></tr>'}</tbody>`;
-  const P=rrm.filter(r=>r['類型']=='候選');$('rrpendbox').hidden=!P.length;
-  $('rrpend').innerHTML=`<thead><tr><th>股票</th><th>收盤</th><th>停利價</th><th>關鍵K低點</th></tr></thead><tbody>${P.map(t=>`<tr><td>${name(t)}</td><td>${px(+t['收盤'])}</td><td>${px(+t['停利價'])}</td><td>${px(+t['關鍵K低點'])}</td></tr>`).join('')}</tbody>`;
+  $('rrhold').innerHTML=`<thead><tr><th>股票</th><th>進場</th><th>成本</th><th>現價</th><th>報酬</th><th>損益（元）</th><th>進場時停利價</th><th>關鍵K低點</th><th>風報比</th></tr></thead><tbody>${x.o.map(t=>{const e=+t['進場價'],p=+t['現價'],r=p?rnet(e,p):null;return `<tr><td>${name(t)}${t['備註']?`<div class="mute">${esc(t['備註'])}</div>`:''}${tags(t['代號'].split('.')[0])}</td><td>${when(t,'進場')}</td><td>${px(e)}</td><td><b>${p?px(p):'—'}</b></td><td>${pct(r)}</td><td>${r==null?'—':ntd(r*1e5)}</td><td>${px(+t['進場時停利價'])}</td><td>${px(+t['關鍵K低點'])}</td><td>${(+t['風報比']).toFixed(1)}</td></tr>`}).join('')||'<tr><td colspan=9 class="empty">目前沒有持倉。這個型態多半在大跌後才出現，好幾週沒有單是正常的。</td></tr>'}</tbody>`;
+  const P=rrm.filter(r=>r['類型']=='候選');$('rrpendbox').hidden=!P.length;const I=[...x.o,...P].map(t=>[t['代號'].split('.')[0],t['名稱']]);$('rrnewsbox').hidden=!I.length;infoTable('rrnews',I);
+  $('rrpend').innerHTML=`<thead><tr><th>股票</th><th>收盤</th><th>停利價</th><th>關鍵K低點</th></tr></thead><tbody>${P.map(t=>`<tr><td>${name(t)}${tags(t['代號'].split('.')[0])}</td><td>${px(+t['收盤'])}</td><td>${px(+t['停利價'])}</td><td>${px(+t['關鍵K低點'])}</td></tr>`).join('')}</tbody>`;
   $('rrclosed').innerHTML=`<thead><tr><th>股票</th><th>進場</th><th>成本</th><th>出場</th><th>出場價</th><th>原因</th><th>報酬</th><th>損益（元）</th><th>晚一根才買</th></tr></thead><tbody>${[...x.c].sort((a,b)=>(b['出場日']+hm(b['出場時'])).localeCompare(a['出場日']+hm(a['出場時']))).map(t=>`<tr><td>${name(t)}${t['備註']?`<div class="mute">${esc(t['備註'])}${ok(t)?'':'，不列入統計'}</div>`:''}</td><td>${when(t,'進場')}</td><td>${px(+t['進場價'])}</td><td>${when(t,'出場')}</td><td>${px(+t['出場價'])}</td><td>${esc(t['出場原因'])}</td><td>${pct(+t['淨報酬%']/100)}</td><td>${ntd(+t['損益'])}</td><td>${t['晚一根淨報酬%']===''?'—':pct(+t['晚一根淨報酬%']/100)}</td></tr>`).join('')||'<tr><td colspan=9 class="empty">還沒有出場紀錄</td></tr>'}</tbody>`;
 }
 $('rrbook').addEventListener('change',renderRR);
@@ -263,7 +294,7 @@ function renderCourse(){
   $('cclosed').innerHTML=`<thead><tr><th>市場</th><th>代號</th><th>名稱</th><th>進場</th><th>出場</th><th>報酬</th><th>損益</th></tr></thead><tbody>${closed.map(t=>`<tr><td>${esc(t['市場'])}</td><td>${esc(t['代號'])}${chartBtn(cSym(t['市場'],t['代號'],t['交易所']),t['名稱'])}</td><td class="l">${esc(t['名稱'])}</td><td>${esc(t['進場日'])} ${px(+t['進場價'])}</td><td>${esc(t['出場日'])} ${px(+t['現價或出場價'])}</td><td>${pct(t['報酬%']/100)}</td><td>${(+t['損益']).toLocaleString()} ${esc(t['幣別'])}</td></tr>`).join('')||'<tr><td colspan=7 class="empty">還沒有出場紀錄</td></tr>'}</tbody>`;
 }
 $('cmkt').addEventListener('change',renderCourse);$('csig').addEventListener('change',renderCourse);
-function route(){const t={'#tw':'tw','#sp':'sp','#rr':'rr','#rr1':'rr1','#course':'course'}[location.hash]||'us';for(const k of ['us','sp','tw','rr','rr1','course']){if(k!='rr1')$(k).hidden=(t=='rr1'?'rr':t)!=k;$('t-'+k).className=t==k?'on':''}$('h1').textContent={us:'美股代幣看板',sp:'美股止跌買訊看板',tw:'台股止跌買訊看板',rr:'台股 60 分風報比 2',rr1:'台股 60 分風報比 1',course:'課程原版止跌買訊'}[t];document.querySelector('.sub').hidden=t=='tw'||t=='rr'||t=='rr1'||t=='course';render();renderSP();renderTW();renderRR();renderCourse();renderVIX()}
+function route(){const t={'#tw':'tw','#stop':'stop','#sp':'sp','#rr':'rr','#rr1':'rr1','#course':'course'}[location.hash]||'us';for(const k of ['us','sp','tw','stop','rr','rr1','course']){if(k!='rr1')$(k).hidden=(t=='rr1'?'rr':t)!=k;$('t-'+k).className=t==k?'on':''}$('h1').textContent={us:'美股代幣看板',sp:'美股止跌買訊看板',tw:'台股止跌買訊看板',stop:'台股現在的止跌買訊',rr:'台股 60 分風報比 2',rr1:'台股 60 分風報比 1',course:'課程原版止跌買訊'}[t];document.querySelector('.sub').hidden=t=='tw'||t=='stop'||t=='rr'||t=='rr1'||t=='course';render();renderSP();renderTW();renderStop();renderRR();renderCourse();renderVIX()}
 addEventListener('hashchange',route);
 function symOf(u){return u.spot||u.perp}
 function connect(list){
@@ -277,12 +308,12 @@ function connect(list){
 }
 function status(){if(!LIVE){$('dot').className='dot';$('status').textContent='價格為掃描時快照'+(snapT?' '+new Date(snapT).toLocaleString('zh-TW'):'')+'（不是即時報價）';return}const on=Date.now()-lastMsg<60000;$('dot').className='dot'+(on?' on':'');$('status').textContent=on?'派網即時連線 · 最後成交 '+new Date(lastMsg).toLocaleTimeString('zh-TW'):(lastMsg?'等待新成交…':'連線派網中…')+(snapT?' · 掃描時價格 '+new Date(snapT).toLocaleString('zh-TW'):'')}
 async function start(){
-  await Promise.all([load(),loadTW(),loadSP(),loadRR(),loadCourse(),loadVIX()]);await snap();route();status();
+  await Promise.all([load(),loadTW(),loadSP(),loadRR(),loadStop(),loadCourse(),loadVIX()]);await snap();route();status();
   const pri=new Set(['SPYX',...led.filter(t=>t['狀態']!='已出場').map(t=>t['代幣']),...scan.map(r=>r['代幣']),...sp.filter(t=>t['狀態']!='已出場').map(t=>t['代號']+'X')]);
   const all=[...uni].sort((a,b)=>(pri.has(b.token)-pri.has(a.token))).map(symOf).filter(Boolean);
   if(LIVE){connect(all.slice(0,95));if(all.length>95)connect(all.slice(95))}
   setInterval(()=>{if(dirty){dirty=false;render();if(location.hash=='#sp')renderSP()}status()},1000);
-  setInterval(async()=>{await load();await loadTW();await loadSP();await loadVIX();await loadRR();renderTW();renderRR();renderSP();renderVIX();dirty=true},300000);
+  setInterval(async()=>{await load();await loadTW();await loadSP();await loadVIX();await loadRR();await loadStop();renderTW();renderStop();renderRR();renderSP();renderVIX();dirty=true},300000);
 }
 // 點表格標題排序（升冪／降冪切換）；表格重畫後自動套用同一個排序
 const sortState={},sortObs=new Map();
