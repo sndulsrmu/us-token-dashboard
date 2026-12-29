@@ -143,7 +143,7 @@ th[data-s="1"]::after{content:" ▲"}th[data-s="-1"]::after{content:" ▼"}
 <div class="panel scroll"><table id="chold"></table></div>
 <h2>課程原版已出場</h2>
 <div class="panel scroll"><table id="cclosed"></table></div>
-<footer>每天美東 15:28 那次排程一起更新，只用已收盤的日K：美股和代幣是前一個交易日收盤，台股是最近一個交易日收盤。美股代幣用對應美股的價格計算。每筆假設台股 10 萬元、美股 1,000 美元、代幣 1,000 USDT，已扣手續費（台股另扣證交稅）。模擬帳本從 2026-12-22 的訊號開始記。個人紀錄與模擬交易，不構成任何投資建議。</footer>
+<footer>每天台北 10:30（美股收盤後）和 14:30（台股收盤後）各更新一次，只用已收盤的日K。美股代幣用對應美股的價格計算。每筆假設台股 10 萬元、美股 1,000 美元、代幣 1,000 USDT，已扣手續費（台股另扣證交稅）。模擬帳本從 2026-12-22 的訊號開始記。個人紀錄與模擬交易，不構成任何投資建議。</footer>
 </main>
 <div id="modal" hidden><div class="box"><div class="bar2"><b id="mtitle"></b><button id="mclose">關閉</button></div><div id="tvc"></div></div></div>
 <script>
@@ -255,9 +255,9 @@ $('modal').addEventListener('click',e=>{if(e.target.id=='modal'){$('modal').hidd
 addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('modal').hidden){$('modal').hidden=true;$('tvc').innerHTML=''}});
 const tvUS=t=>String(t||'').replace('-','.');
 
-let cT=[],cS=[],cB=null;
+let cT=[],cS=[],cB=null,cM=null;
 async function loadCourse(){const gc=typeof getData=='function'?getData:async p=>{try{const r=await fetch(p+'?t='+Date.now());return r.ok?await r.text():''}catch{return ''}};
-  const [a,b,c]=await Promise.all([gc('data/course_trades.csv'),gc('data/course_signals.csv'),gc('data/course_bt.json')]);cT=a?objs(csv(a)):[];cS=b?objs(csv(b)):[];try{cB=c?JSON.parse(c):null}catch{cB=null}}
+  const [a,b,c,d]=await Promise.all([gc('data/course_trades.csv'),gc('data/course_signals.csv'),gc('data/course_bt.json'),gc('data/course_meta.json')]);try{cM=d?JSON.parse(d):null}catch{cM=null}cT=a?objs(csv(a)):[];cS=b?objs(csv(b)):[];try{cB=c?JSON.parse(c):null}catch{cB=null}}
 let vx=[];
 async function loadVIX(){const gv=typeof getData=='function'?getData:async p=>{try{const r=await fetch(p+'?t='+Date.now());return r.ok?await r.text():''}catch{return ''}};
   const a=await gv('data/vix.csv');if(a)vx=objs(csv(a)).filter(r=>+r.VIX>0)}
@@ -302,7 +302,7 @@ function renderCourse(){
   $('cbtinfo').textContent=cB?`${cB.期間}，${cB.規則}。${cB.備註}。獲利因子＝總獲利÷總虧損，大於 1 才是賺錢。`:'回測資料還沒產生';
   $('cbt').innerHTML=`<thead><tr><th>市場</th><th>筆數</th><th>勝率</th><th>獲利因子</th><th>平均每筆</th><th>平均賺／賠</th><th>平均持有</th><th>對照：我加條件的版本（勝率 · 獲利因子，回測期間不同，僅供參考）</th></tr></thead><tbody>${mk.map(m=>{const x=R[m]||{};return `<tr><td>${m}</td><td>${x.筆數??'—'}</td><td>${x.勝率!=null?x.勝率+'%':'—'}</td><td><b class="${x.獲利因子>=1?'up':'dn'}">${x.獲利因子??'—'}</b></td><td>${x.平均報酬!=null?pct(x.平均報酬/100):'—'}</td><td>${x.平均賺!=null?'+'+x.平均賺+'% ／ '+x.平均賠+'%':'—'}</td><td>${x.平均持有天數??'—'} 天</td><td class="l mute">${mine[m]}</td></tr>`}).join('')}</tbody>`;
   const S=cS.filter(r=>(!fm||r['市場']==fm)&&(!fs||r['訊號']==fs)).sort((a,b)=>(a['訊號']<b['訊號'])-(a['訊號']>b['訊號']));
-  $('csiginfo').title='';$('csiginfo').textContent='過去勝率＝這檔股票 2021 年起用課程規則（買訊收盤進、賣訊收盤出）的已出場紀錄，勝／筆。訊號日：'+mk.map(m=>{const d=cS.find(r=>r['市場']==m)?.['日期'];return d?`${m} ${d}`:''}).filter(Boolean).join('、')+(cS.length?' 收盤':'');
+  $('csiginfo').textContent=(cM?'資料日期（收盤）：'+mk.map(m=>cM[m]?`${m} ${cM[m].資料日}`:'').filter(Boolean).join('、')+`。更新時間：台北 ${cM.產生時間}。`:'')+'過去勝率＝這檔股票 2021 年起用課程規則（買訊收盤進、賣訊收盤出）的已出場紀錄，勝／筆。';
   $('csigs').innerHTML=`<thead><tr><th>市場</th><th>代號</th><th>名稱</th><th>訊號</th><th>過去勝率（課程規則）</th><th>收盤</th><th>10MA</th></tr></thead><tbody>${S.map(r=>`<tr><td>${esc(r['市場'])}</td><td>${esc(r['代號'])}${chartBtn(cSym(r['市場'],r['代號'],r['交易所']),r['名稱'])}</td><td class="l">${esc(r['名稱'])}</td><td><span class="${r['訊號']=='止跌買訊'?'up':'dn'}">${esc(r['訊號'])}</span></td><td>${esc(r['過去勝率']||'—')}</td><td>${px(+r['收盤'])}</td><td>${px(+r['10MA'])}</td></tr>`).join('')||'<tr><td colspan=7 class="empty">沒有訊號</td></tr>'}</tbody>`;
   $('choldinfo').textContent='現價＝最近一個已收盤日的收盤價；出場條件＝出現止漲賣訊。過去勝率＝這檔股票 2021 年起用課程規則的已出場紀錄（勝／筆），已扣手續費。';
   $('chold').innerHTML=`<thead><tr><th>市場</th><th>代號</th><th>名稱</th><th>進場日</th><th>成本</th><th>現價</th><th>報酬</th><th>損益</th><th>持有天數</th><th>過去勝率</th></tr></thead><tbody>${open.map(t=>`<tr><td>${esc(t['市場'])}</td><td>${esc(t['代號'])}${chartBtn(cSym(t['市場'],t['代號'],t['交易所']),t['名稱'])}</td><td class="l">${esc(t['名稱'])}</td><td>${esc(t['進場日'])}</td><td>${px(+t['進場價'])}</td><td>${px(+t['現價或出場價'])}</td><td>${pct(t['報酬%']/100)}</td><td>${(+t['損益']).toLocaleString()} ${esc(t['幣別'])}</td><td>${esc(t['持有天數'])}</td><td>${esc(t['過去勝率']||'—')}</td></tr>`).join('')||'<tr><td colspan=10 class="empty">目前沒有持倉</td></tr>'}</tbody>`;
