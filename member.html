@@ -76,7 +76,7 @@ th[data-s="1"]::after{content:" ▲"}th[data-s="-1"]::after{content:" ▼"}
 <h2>派網美股代幣行情（掃描時價格）</h2>
 <input id="q" placeholder="搜尋代幣或名稱，例如 NVDA">
 <div class="panel scroll"><table id="all"></table></div>
-<footer>每一檔旁邊的「K線」按鈕會打開 TradingView 日K圖（內建 RSI 3 和 10/30/60MA，不含自訂的關鍵K指標）。價格來源：派網公開行情，每個交易日美東 15:28 掃描時更新一次（派網不允許網頁直接連它的即時行情，要即時價得另外架轉接伺服器）。成本價是掃描當下的美股價格，跟代幣價格可能有些微價差。損益已扣手續費 0.05%×2，每筆假設 1000 USDT。個人紀錄與模擬交易，不構成任何投資建議。</footer>
+<footer>每一檔旁邊的「K線」按鈕會在新分頁打開 TradingView（日K；台股60分K頁面自動切到 60 分），<span id="tvnote"></span>。價格來源：派網公開行情，每個交易日美東 15:28 掃描時更新一次（派網不允許網頁直接連它的即時行情，要即時價得另外架轉接伺服器）。成本價是掃描當下的美股價格，跟代幣價格可能有些微價差。損益已扣手續費 0.05%×2，每筆假設 1000 USDT。個人紀錄與模擬交易，不構成任何投資建議。</footer>
 </main>
 <main id="sp" hidden>
 <h2>美股模擬持倉（標普 500，每產業一檔）</h2>
@@ -284,11 +284,11 @@ function renderSP(){
 const chartBtn=(sym,label,iv)=>sym?`<button class="ch" data-iv="${iv||'D'}" data-sym="${esc(sym)}" data-label="${esc(label||sym)}">K線</button>`:'';
 const addBtn=code=>`<a class="ch" style="display:inline-block;text-decoration:none" href="${MY_URL}#add-${esc(code)}" target="_blank" rel="noopener">加入模擬</a>`;
 const twSym=(code,mk)=>(mk=='上櫃'?'TPEX:':'TWSE:')+code;
-let tvLoaded;
-function openChart(sym,label,iv='D'){$('mtitle').textContent=label+'（TradingView '+(iv=='D'?'日K':iv+' 分K')+'，RSI 3、10/30/60MA）';$('modal').hidden=false;$('tvc').innerHTML='<div id="tvw" style="height:100%"></div>';
-  tvLoaded=tvLoaded||new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://s3.tradingview.com/tv.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
-  tvLoaded.then(()=>{new TradingView.widget({container_id:'tvw',autosize:true,symbol:sym,interval:iv,timezone:'Asia/Taipei',theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light',locale:'zh_TW',hide_side_toolbar:false,allow_symbol_change:true,overrides:{'mainSeriesProperties.candleStyle.upColor':'#e0302a','mainSeriesProperties.candleStyle.downColor':'#1a9e55','mainSeriesProperties.candleStyle.borderUpColor':'#e0302a','mainSeriesProperties.candleStyle.borderDownColor':'#1a9e55','mainSeriesProperties.candleStyle.wickUpColor':'#e0302a','mainSeriesProperties.candleStyle.wickDownColor':'#1a9e55'},
-    studies:[{id:'MASimple@tv-basicstudies',inputs:{length:10}},{id:'MASimple@tv-basicstudies',inputs:{length:30}},{id:'MASimple@tv-basicstudies',inputs:{length:60}},{id:'RSI@tv-basicstudies',inputs:{length:3}}]})}).catch(()=>{$('tvc').innerHTML='<div class="empty">TradingView 圖表載入失敗，<a href="https://www.tradingview.com/chart/?symbol='+encodeURIComponent(sym)+'" target="_blank" rel="noopener">在 TradingView 開啟</a></div>'})}
+const TVL='tv-layout';
+(()=>{const q=new URLSearchParams(location.search);if(q.has('tv')){const v=q.get('tv');if(/^[A-Za-z0-9]{6,12}$/.test(v))localStorage.setItem(TVL,v);else localStorage.removeItem(TVL);q.delete('tv');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}})();
+const tvUrl=(sym,iv)=>{const l=localStorage.getItem(TVL);return 'https://www.tradingview.com/chart/'+(l?l+'/':'')+'?symbol='+encodeURIComponent(sym)+'&interval='+encodeURIComponent(iv||'D')};
+function openChart(sym,label,iv='D'){window.open(tvUrl(sym,iv),'_blank','noopener')}
+document.getElementById('tvnote')&&(document.getElementById('tvnote').textContent=localStorage.getItem(TVL)?'這台裝置已套用你存的版面，指標和畫面固定，只換股票':'用 TradingView 上次開的版面');
 document.addEventListener('click',e=>{const b=e.target.closest('.ch');if(b?.dataset.sym)openChart(b.dataset.sym,b.dataset.label,b.dataset.iv)});
 $('mclose').addEventListener('click',()=>{$('modal').hidden=true;$('tvc').innerHTML=''});
 $('modal').addEventListener('click',e=>{if(e.target.id=='modal'){$('modal').hidden=true;$('tvc').innerHTML=''}});
