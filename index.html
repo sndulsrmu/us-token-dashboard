@@ -130,7 +130,7 @@ th[data-s="1"]::after{content:" ▲"}th[data-s="-1"]::after{content:" ▼"}
 <h2>過去回測（跟上面的模擬單分開）</h2>
 <div class="mute" id="rrbtinfo"></div>
 <div class="panel scroll"><table id="rrbt"><thead><tr><th>期間</th><th>筆數（不停損）</th><th>不停損獲利因子</th><th>有停損獲利因子</th></tr></thead><tbody></tbody></table></div>
-<footer>交易日 9:25 到 13:25 每小時掃一次，14:14 收盤後再更新。資料來自 Yahoo，慢約 20 分鐘，不是即時報價。成本是規則價，也就是訊號後下一根 60 分K的開盤價，實際下單不一定買得到。「晚一根才買」是改用進場那根的收盤價重算的報酬，當作對照。每檔最多一筆，每筆假設 10 萬元，已扣手續費 0.1425%×2 和證交稅 0.3%。不停損那本滿 100 筆出場才下結論。個人紀錄與模擬交易，不構成任何投資建議。</footer>
+<footer>2026-12-31 起，9 點到 13 點每個整點用永豐即時報價判斷，約 1 到 2 分鐘後更新，成本是整點後約 20 秒的成交價。永豐沒抓到，或那檔整點後還沒成交，就由 25 分的掃描用 Yahoo 補記，那筆會標「Yahoo 補記」，成本是下一根 60 分K的開盤價。Yahoo 慢約 20 分鐘。14:14 收盤後再更新。12/30 以前的單都用 Yahoo。成本是模擬價，實際下單不一定買得到。「晚一根才買」是改用進場那根的收盤價重算的報酬，當作對照。每檔最多一筆，每筆假設 10 萬元，已扣手續費 0.1425%×2 和證交稅 0.3%。不停損那本滿 100 筆出場才下結論。個人紀錄與模擬交易，不構成任何投資建議。</footer>
 </main>
 <main id="us60" hidden>
 <div class="panel" style="padding:14px 16px;margin-top:22px"><b>美股 60 分鐘模擬單，RL 收紅就買，台北 2026-12-30 00:30 起進場。</b>
@@ -308,7 +308,7 @@ const rrKey=()=>location.hash=='#rr1'?'rr1':'rr';
 async function loadRR(){const gr=typeof getData=='function'?getData:async p=>{try{const r=await fetch(p+'?t='+Date.now());return r.ok?await r.text():''}catch{return ''}};
   await Promise.all(Object.keys(RRS).map(async k=>{const [a,b,l]=await Promise.all(['trades','meta','rl'].map(f=>gr(`data/${RRS[k].file}_${f}.csv`)));rrAll[k]={t:a?objs(csv(a)):[],m:b?objs(csv(b)):[],l:l?objs(csv(l)):[]}}))}
 function renderRR(){
-  const V=RRS[rrKey()],on=['#rr','#rr1'].includes(location.hash);({t:rr,m:rrm}=rrAll[rrKey()]||{t:[],m:[]});const rl=rrAll[rrKey()]?.l||[],div=t=>t['背離']?'<div class="tags"><span class="tag pos">底背離</span></div>':'';
+  const V=RRS[rrKey()],on=['#rr','#rr1'].includes(location.hash);({t:rr,m:rrm}=rrAll[rrKey()]||{t:[],m:[]});const rl=rrAll[rrKey()]?.l||[],srcOf=t=>t['進場日']>='2026-12-31'&&t['報價']?`<div class="mute">${t['報價']=='永豐'?'永豐報價':'Yahoo 補記'}</div>`:'',div=t=>(t['背離']?'<div class="tags"><span class="tag pos">底背離</span></div>':'')+srcOf(t);
   document.querySelectorAll('.rrn').forEach(e=>e.textContent=V.n);$('rrnote').textContent=V.note;$('rrbtinfo').textContent=V.info;
   $('rrbt').tBodies[0].innerHTML=V.bt.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
   const C=0.001425,S=0.004425,rnet=(e,x)=>x*(1-S)/(e*(1+C))-1,hm=h=>String(h).padStart(2,'0')+':00',when=(t,k)=>esc(t[k+'日'].slice(5).replace('-','/'))+' '+hm(t[k+'時']);
@@ -318,7 +318,7 @@ function renderRR(){
   const money=v=>(v>=0?'+':'')+Math.round(v).toLocaleString()+' 元';
   if(on)$('kpis').innerHTML=['不停損','有停損'].map(b=>{const x=of(b);return `<div class="kpi"><span>${b} · 持倉 ${x.o.length} 筆</span><b>${money(x.un)}</b><span>未實現</span></div><div class="kpi"><span>${b} · 已出場 ${x.n} / 100 筆</span><b>${money(x.real)}</b><span>${x.n?`已實現 · 勝率 ${Math.round(x.win/x.n*100)}% · 獲利因子 ${x.pf==null?'—':x.pf.toFixed(2)}`:'已實現'}</span></div>`}).join('');
   const b=$('rrbook').value,x=of(b),up=rrm.find(r=>r['類型']=='更新'),name=t=>{const [c,m]=t['代號'].split('.');return `<b>${esc(t['名稱'])}</b> <span class="mute">${esc(c)}</span>${chartBtn(twSym(c,m=='TWO'?'上櫃':'上市'),t['名稱']+' '+c,'60')}`};
-  $('rrinfo').textContent=up?`最近掃描 ${up['時間']}，K棒到 ${up['K棒']}。現價慢約 20 分鐘。`:'還沒開始掃描，第一次是 2026-12-28 9:25。';
+  $('rrinfo').textContent=up?`最近掃描 ${up['時間']}，K棒到 ${up['K棒']}。${up['代號']=='永豐即時'?'現價是永豐整點後的成交價。':up['代號']=='永豐'?'這個整點已用永豐報價判斷過，現價是 Yahoo，慢約 20 分鐘。':'現價是 Yahoo，慢約 20 分鐘。'}`:'還沒開始掃描，第一次是 2026-12-28 9:25。';
   $('rrrlinfo').textContent=rl.length?`${rl.length} 檔，其中 ${rl.filter(r=>r['背離']).length} 檔有底背離，${rl.filter(r=>r['狀態']=='已模擬買進').length} 檔已模擬買進。只列K棒收完後已確認的 RL，而且均量 1,000 張以上。`:'只列K棒收完後已確認的 RL。';
   $('rrrl').innerHTML=`<thead><tr><th>股票</th><th>RL 確認</th><th>RL 那根</th><th>進場價</th><th>停利價</th><th>關鍵K低點</th><th>風報比</th><th>狀態</th></tr></thead><tbody>${rl.map(t=>`<tr><td>${name(t)}${div(t)}</td><td>${esc(t['訊號日'].slice(5).replace('-','/'))} ${hm(t['訊號時'])}</td><td>${esc(t['RL時'])}</td><td>${px(+t['價格'])}</td><td>${px(+t['停利價'])}</td><td>${px(+t['關鍵K低點'])}</td><td>${t['風報比']===''?'—':(+t['風報比']).toFixed(1)}</td><td>${t['狀態']=='已模擬買進'?'<b>已模擬買進</b>':esc(t['狀態'])}</td></tr>`).join('')||'<tr><td colspan=8 class="empty">今天還沒有 RL 收紅的股票。</td></tr>'}</tbody>`;
   $('rrhold').innerHTML=`<thead><tr><th>股票</th><th>進場</th><th>成本</th><th>現價</th><th>報酬</th><th>損益（元）</th><th>進場時停利價</th><th>關鍵K低點</th><th>風報比</th></tr></thead><tbody>${x.o.map(t=>{const e=+t['進場價'],p=+t['現價'],r=p?rnet(e,p):null;return `<tr><td>${name(t)}${t['備註']?`<div class="mute">${esc(t['備註'])}</div>`:''}${div(t)}${tags(t['代號'].split('.')[0])}</td><td>${when(t,'進場')}</td><td>${px(e)}</td><td><b>${p?px(p):'—'}</b></td><td>${pct(r)}</td><td>${r==null?'—':ntd(r*1e5)}</td><td>${px(+t['進場時停利價'])}</td><td>${px(+t['關鍵K低點'])}</td><td>${(+t['風報比']).toFixed(1)}</td></tr>`}).join('')||'<tr><td colspan=9 class="empty">目前沒有持倉。</td></tr>'}</tbody>`;
